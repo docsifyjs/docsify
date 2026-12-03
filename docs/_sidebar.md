@@ -31,5 +31,5 @@
 
   - [v4 to v5](v5-upgrade.md)
 
-* [Awesome docsify](awesome.md)
-* [Changelog](changelog.md)
+* [Awesome docsify](https://github.com/docsifyjs/awesome-docsify)
+* [Changelog](https://github.com/docsifyjs/docsify/blob/main/CHANGELOG.md)
