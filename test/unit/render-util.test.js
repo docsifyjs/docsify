@@ -232,6 +232,19 @@ describe('core/render/slugify', () => {
     expect(slugify('duplicate')).toBe('duplicate');
   });
 
+  test('slugify() does not reuse a numbered slug that is already taken', () => {
+    expect(slugify('Example')).toBe('example');
+    expect(slugify('Example')).toBe('example-1');
+    expect(slugify('Example 1')).toBe('example-1-1');
+
+    slugify.clear();
+
+    expect(slugify('Example 1')).toBe('example-1');
+    expect(slugify('Example')).toBe('example');
+    expect(slugify('Example')).toBe('example-2');
+    expect(slugify('Example')).toBe('example-3');
+  });
+
   test('slugify() handles inherited property names as new slugs', () => {
     expect(slugify('constructor')).toBe('constructor');
     expect(slugify('constructor')).toBe('constructor-1');
