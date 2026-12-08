@@ -1,4 +1,4 @@
-let cache = {};
+let cache = Object.create(null);
 const re = /[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g;
 
 function lower(string) {
@@ -37,5 +37,5 @@ export function slugify(str) {
 }
 
 slugify.clear = function () {
-  cache = {};
+  cache = Object.create(null);
 };

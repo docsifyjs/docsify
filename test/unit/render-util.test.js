@@ -248,5 +248,7 @@ describe('core/render/slugify', () => {
   test('slugify() handles inherited property names as new slugs', () => {
     expect(slugify('constructor')).toBe('constructor');
     expect(slugify('constructor')).toBe('constructor-1');
+    expect(slugify('__proto__')).toBe('__proto__');
+    expect(slugify('__proto__')).toBe('__proto__-1');
   });
 });
