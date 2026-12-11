@@ -1,6 +1,6 @@
 import { marked } from 'marked';
 import { isAbsolutePath, getPath, getParentPath } from '../router/util.js';
-import { isFn, cached, isPrimitive } from '../util/core.js';
+import { isFn, isPrimitive } from '../util/core.js';
 import { tree as treeTpl } from './tpl.js';
 import { genTree } from './gen-tree.js';
 import { slugify } from './slugify.js';
@@ -49,17 +49,11 @@ export class Compiler {
 
     this._marked = compile;
     this.compile = text => {
-      let isCached = true;
+      let html = '';
 
-      // FIXME: this is not cached.
-      const result = cached(_ => {
-        isCached = false;
-        let html = '';
-
-        if (!text) {
-          return text;
-        }
-
+      if (!text) {
+        html = text;
+      } else {
         if (isPrimitive(text)) {
           html = compile(text);
         } else {
@@ -68,19 +62,11 @@ export class Compiler {
 
         html = config.noEmoji ? html : emojify(html, config.nativeEmoji);
         slugify.clear();
-
-        return html;
-      })(text);
-
-      const curFileName = this.router.parse().file;
-
-      if (isCached) {
-        this.toc = this.cacheTOC[curFileName];
-      } else {
-        this.cacheTOC[curFileName] = [...this.toc];
       }
 
-      return result;
+      this.cacheTOC[this.router.parse().file] = [...this.toc];
+
+      return html;
     };
   }
 
