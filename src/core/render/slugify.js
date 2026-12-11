@@ -1,4 +1,4 @@
-let cache = {};
+let cache = Object.create(null);
 const re = /[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g;
 
 function lower(string) {
@@ -21,18 +21,21 @@ export function slugify(str) {
     .replace(re, '')
     .replace(/\s/g, '-')
     .replace(/^(\d)/, '_$1');
-  let count = cache[slug];
+  // A numbered slug can itself be taken, e.g. by a heading that ends in "-1",
+  // so keep counting until the slug is unique, and record the numbered slug
+  // as well so a later heading cannot end up with the same id.
+  const originalSlug = slug;
 
-  count = Object.prototype.hasOwnProperty.call(cache, slug) ? count + 1 : 0;
-  cache[slug] = count;
-
-  if (count) {
-    slug = slug + '-' + count;
+  while (Object.prototype.hasOwnProperty.call(cache, slug)) {
+    cache[originalSlug]++;
+    slug = originalSlug + '-' + cache[originalSlug];
   }
+
+  cache[slug] = 0;
 
   return slug;
 }
 
 slugify.clear = function () {
-  cache = {};
+  cache = Object.create(null);
 };

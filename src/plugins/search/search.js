@@ -13,6 +13,7 @@ import { markdownToTxt } from './markdown-to-txt.js';
 import Dexie from 'dexie';
 
 let INDEXES = [];
+const INDEX_VERSION = 2;
 
 const db = new Dexie('docsify');
 db.version(1).stores({
@@ -51,6 +52,7 @@ async function saveData(maxAge, expireKey, indexKey) {
     await expiresTable.put({
       key: expireKey,
       value: Date.now() + maxAge,
+      version: INDEX_VERSION,
     });
   });
 }
@@ -58,7 +60,7 @@ async function saveData(maxAge, expireKey, indexKey) {
 async function getData(key, isExpireKey = false) {
   if (isExpireKey) {
     const item = await /** @type {any} */ (db).expires.get(key);
-    return item ? item.value : 0;
+    return item?.version === INDEX_VERSION ? item.value : 0;
   }
 
   const item = await /** @type {any} */ (db).search
@@ -232,7 +234,25 @@ async function getEmbeddedContent(raw = '', path, vm) {
 
 export function genIndex(path, content = '', router, depth, indexKey) {
   const tokens = window.marked.lexer(content);
+  const parser = new window.marked.Parser(window.marked.defaults);
   const slugify = window.Docsify.slugify;
+  const headingIds = new Map();
+
+  // Nested headings and headings beyond the search depth still consume IDs
+  // when the page is rendered.
+  slugify.clear();
+  try {
+    window.marked.walkTokens(tokens, token => {
+      if (token.type === 'heading') {
+        const parsedText = parser.parseInline(token.tokens ?? []);
+        const { config } = getAndRemoveConfig(parsedText);
+        headingIds.set(token, slugify(config.id || token.text));
+      }
+    });
+  } finally {
+    slugify.clear();
+  }
+
   /** @type {Record<string, any>} */
   const index = {};
   let slug;
@@ -241,9 +261,9 @@ export function genIndex(path, content = '', router, depth, indexKey) {
 
   tokens.forEach((token, tokenIndex) => {
     if (token.type === 'heading' && token.depth <= depth) {
-      const { str, config } = getAndRemoveConfig(token.text);
+      const { str } = getAndRemoveConfig(token.text);
 
-      slug = router.toURL(path, { id: slugify(config.id || token.text) });
+      slug = router.toURL(path, { id: headingIds.get(token) });
 
       if (str) {
         title = getAndRemoveDocsifyIgnoreConfig(str).content;
@@ -304,8 +324,6 @@ export function genIndex(path, content = '', router, depth, indexKey) {
       index[slug].indexKey = indexKey;
     }
   });
-  slugify.clear();
-
   // Let every entry know which page it belongs to, so search results can
   // show the page title next to matched section titles.
   Object.values(index).forEach(item => {

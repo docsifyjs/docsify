@@ -2,6 +2,100 @@ import docsifyInit from '../helpers/docsify-init.js';
 import { test, expect } from './fixtures/docsify-init-fixture.js';
 
 test.describe('Search Plugin Tests', () => {
+  for (const { size, width, height, depth, excludedHeadings } of [
+    {
+      size: 'desktop',
+      width: 1280,
+      height: 800,
+      depth: 2,
+      excludedHeadings: '### Example 1\n\n### Example',
+    },
+    {
+      size: 'mobile',
+      width: 390,
+      height: 844,
+      depth: 6,
+      excludedHeadings: '> ### Example 1\n>\n> ### Example',
+    },
+  ]) {
+    test(`links to rendered heading IDs at depth ${depth} on ${size}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await docsifyInit({
+        config: { search: { paths: ['/'], depth } },
+        markdown: {
+          homepage: `## Example\n\n${excludedHeadings}\n\n## Example 2\n\nfindthisterm`,
+        },
+        scriptURLs: ['/dist/plugins/search.js'],
+      });
+
+      await page.keyboard.press('/');
+      const searchField = page.locator('input[type=search]');
+      const result = page.locator('.results-panel .matching-post a');
+      await searchField.fill('findthisterm');
+      await expect(result).toHaveAttribute('href', '#/?id=example-2-1');
+      await result.click();
+      await expect(page.locator('#main h2#example-2-1')).toBeFocused();
+    });
+  }
+
+  test('rebuilds cached heading IDs from parsed inline Markdown', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open('docsify', 10);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          const searchStore = db.createObjectStore('search', {
+            keyPath: 'slug',
+          });
+          searchStore.createIndex('indexKey', 'indexKey');
+          db.createObjectStore('expires', { keyPath: 'key' });
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const transaction = db.transaction(
+            ['search', 'expires'],
+            'readwrite',
+          );
+          transaction.objectStore('search').put({
+            slug: '#/?id=set-idfoo-1',
+            title: 'Set idfoo',
+            body: 'findthisterm',
+            path: '/',
+            indexKey: 'docsify.search.index',
+          });
+          transaction.objectStore('expires').put({
+            key: 'docsify.search.expires',
+            value: Date.now() + 60 * 60 * 1000,
+          });
+          transaction.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          transaction.onerror = () => reject(transaction.error);
+        };
+      });
+    });
+
+    await docsifyInit({
+      config: { search: { paths: ['/'] } },
+      markdown: {
+        homepage: '### Set \\:id=foo\n\n## Set idfoo\n\nfindthisterm',
+      },
+      scriptURLs: ['/dist/plugins/search.js'],
+    });
+
+    await page.locator('input[type=search]').fill('findthisterm');
+    const result = page.locator('.results-panel .matching-post a');
+    await expect(result).toHaveAttribute('href', '#/?id=set-idfoo');
+    await result.click();
+    await expect(page.locator('#main h2#set-idfoo')).toBeFocused();
+  });
+
   test('search readme', async ({ page }) => {
     const docsifyInitConfig = {
       markdown: {
@@ -442,6 +536,7 @@ test.describe('Search Plugin Tests', () => {
             tx.objectStore('expires').put({
               key: expireKey,
               value: Date.now() + 60 * 1000,
+              version: 2,
             });
 
             tx.oncomplete = () => {
