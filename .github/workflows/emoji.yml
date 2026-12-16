@@ -16,9 +16,9 @@ jobs:
       # checkout's stored token. The pull request is opened with READ_TEAM_TOKEN.
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: latest
           cache: 'npm'
@@ -31,7 +31,7 @@ jobs:
 
       - name: Commit
         id: auto-commit-action
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           commit_message: 'chore: Sync emoji data with GitHub emoji API'
           branch: sync-emoji
