@@ -753,11 +753,17 @@ export function Render(Base) {
       // Add nav
       if (config.loadNavbar) {
         const navEl = dom.find('nav') || dom.create('nav');
+        const coverEl = dom.find('section.cover');
         const isMergedSidebar = config.mergeNavbar;
 
         navEl.classList.add('app-nav');
         navEl.setAttribute('aria-label', 'secondary');
-        dom.body.prepend(navEl);
+
+        if (coverEl && !config.onlyCover) {
+          coverEl.after(navEl);
+        } else {
+          dom.body.prepend(navEl);
+        }
 
         if (isMergedSidebar) {
           const mergedNavEl = dom.create('div');

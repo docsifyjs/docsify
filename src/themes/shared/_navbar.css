@@ -14,7 +14,12 @@
   padding-inline: var(--content-margin-inline);
   transition: left var(--duration-medium) ease;
 
-  &:has(~ .github-corner) {
+  /* Use the navbar's natural position after the cover when it scrolls away. */
+  body.sticky .cover.show + & {
+    top: auto;
+  }
+
+  body:has(> .github-corner) & {
     padding-inline-end: calc(var(--navbar-height) + 1em);
   }
 
