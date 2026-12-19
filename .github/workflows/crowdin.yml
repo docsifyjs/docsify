@@ -7,16 +7,21 @@ on:
       - 'docs/**.md'
     branches: [develop, main]
 
+permissions:
+  contents: read
+
 jobs:
   crowdin:
     if: github.repository == 'docsifyjs/docsify'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Crowdin push
-        uses: crowdin/github-action@v3
+        uses: crowdin/github-action@v3.6.1
         with:
           upload_sources: true
           upload_translations: false

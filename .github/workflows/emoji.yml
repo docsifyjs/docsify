@@ -5,14 +5,20 @@ on:
     - cron: '0 2 * * *'
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   sync-emoji:
     if: github.repository == 'docsifyjs/docsify'
     runs-on: ubuntu-latest
+    permissions:
+      # git-auto-commit-action pushes the sync-emoji branch with the
+      # checkout's stored token. The pull request is opened with READ_TEAM_TOKEN.
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: latest
           cache: 'npm'
@@ -25,7 +31,7 @@ jobs:
 
       - name: Commit
         id: auto-commit-action
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           commit_message: 'chore: Sync emoji data with GitHub emoji API'
           branch: sync-emoji
