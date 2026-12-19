@@ -7,23 +7,33 @@
  */
 export function genTree(toc, maxLevel) {
   const headlines = [];
-  const last = {};
+  const stack = [];
 
   toc.forEach(headline => {
     const level = headline.depth || 1;
-    const len = level - 1;
 
     if (level > maxLevel) {
       return;
     }
 
-    if (last[len]) {
-      last[len].children = [...(last[len].children || []), headline];
+    // Nest under the nearest previous heading with a smaller depth.
+    // Headings can skip a level (an h3 directly after an h1, for
+    // example), so looking for a parent at exactly level - 1 can
+    // attach a heading to an earlier section or leave it at the
+    // top level out of document order.
+    while (stack.length && stack[stack.length - 1].level >= level) {
+      stack.pop();
+    }
+
+    const parent = stack[stack.length - 1]?.headline;
+
+    if (parent) {
+      parent.children = [...(parent.children || []), headline];
     } else {
       headlines.push(headline);
     }
 
-    last[level] = headline;
+    stack.push({ level, headline });
   });
 
   return headlines;
