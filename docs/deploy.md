@@ -273,6 +273,7 @@ The response includes the live `https://my-docs.deed.page/` URL and a token. To 
 [BrewPage](https://brewpage.app) hosts temporary copies of a site, which suits previews and review links. No account or build step is needed. Zip the `docs` folder and upload it:
 
 ```bash
+rm -f site.zip
 (cd docs && zip -qr ../site.zip .)
 curl -F "archive=@site.zip" "https://brewpage.app/api/sites?ttl=7"
 ```
