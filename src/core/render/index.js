@@ -557,6 +557,11 @@ export function Render(Base) {
     _renderMain(text, opt = {}, next) {
       const { response } = this.route;
 
+      // Hooks and embedded files are async. If another page load started in
+      // the meantime, this page is stale and must not be rendered.
+      const fetchId = this._fetchId;
+      const isStale = () => fetchId !== this._fetchId;
+
       // Note: It is possible for the response to be undefined in environments
       // where XMLHttpRequest has been modified or mocked
       if (response && !response.ok && (!text || response.status !== 404)) {
@@ -564,6 +569,10 @@ export function Render(Base) {
       }
 
       this.callHook('beforeEach', text, result => {
+        if (isStale()) {
+          return;
+        }
+
         let html;
         const callback = () => {
           if (opt.updatedAt) {
@@ -575,6 +584,10 @@ export function Render(Base) {
           }
 
           this.callHook('afterEach', html, hookData => {
+            if (isStale()) {
+              return;
+            }
+
             this.#renderMain(hookData);
             next();
           });
@@ -591,6 +604,10 @@ export function Render(Base) {
               fetch: undefined,
             },
             tokens => {
+              if (isStale()) {
+                return;
+              }
+
               html = /** @type {Compiler} */ (this.compiler).compile(tokens);
               callback();
             },
