@@ -1,0 +1,10 @@
+# Plumber uses its default configuration, this file only adds to it.
+extends: plumber:default
+
+github:
+  controls:
+    githubActionMustComeFromAuthorizedSources:
+      includePlumberDefaults: true
+      trustedGithubActions:
+        # The Sync Emoji workflow pushes the sync-emoji branch with it.
+        - stefanzweifel/git-auto-commit-action

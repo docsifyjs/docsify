@@ -1,0 +1,31 @@
+name: Plumber
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plumber:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Plumber reads the workflow states and one run log to check the token scopes.
+      actions: read
+      # Uploads the findings to code scanning.
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getplumber/plumber@v0.7.39
+        with:
+          # Fails the check under 85 of 100 points.
+          min-points: 85
+          # Pull requests from forks get a read-only token, no upload there.
+          upload-sarif: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
