@@ -401,7 +401,7 @@ export function Events(Base) {
       // Update page title
       dom.$.title = currentTitle || this.#title;
 
-      this.#markAppNavActiveElm();
+      this._markAppNavActiveElm();
       this.#markSidebarCurrentPage();
       this.#initHeadings();
     }
@@ -549,7 +549,7 @@ export function Events(Base) {
     /**
      * Marks the active app nav item
      */
-    #markAppNavActiveElm() {
+    _markAppNavActiveElm() {
       const href = resolveHref(this.router.toURL(this.route.path));
 
       ['.app-nav', '.app-nav-merged'].forEach(selector => {
@@ -567,9 +567,9 @@ export function Events(Base) {
           ?.closest('li');
         const oldActive = dom.find(navElm, 'li.active');
 
-        if (newActive && newActive !== oldActive) {
+        if (newActive !== oldActive) {
           oldActive?.classList.remove('active');
-          newActive.classList.add('active');
+          newActive?.classList.add('active');
         }
       });
     }
@@ -584,7 +584,7 @@ export function Events(Base) {
     #markSidebarActiveElm(href) {
       href ??= this.router.toURL(this.router.getCurrentPath());
 
-      const sidebar = dom.find('.sidebar');
+      const sidebar = dom.find('.sidebar-nav');
 
       if (!sidebar) {
         return;
@@ -593,11 +593,7 @@ export function Events(Base) {
       const matchingHref = stripUrlExceptId(/** @type {string} */ (href));
 
       const oldActive = dom.find(sidebar, 'li.active');
-      const newActive = findLinkByHref(
-        sidebar,
-        matchingHref,
-        '.sidebar-nav a',
-      )?.closest('li');
+      const newActive = findLinkByHref(sidebar, matchingHref)?.closest('li');
 
       if (newActive && newActive !== oldActive) {
         oldActive?.classList.remove('active');

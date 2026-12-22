@@ -325,14 +325,7 @@ export function Render(Base) {
     }
 
     _renderSidebar(text) {
-      const {
-        collapseSidebarGroups,
-        collapsibleSidebarGroups,
-        maxLevel,
-        subMaxLevel,
-        loadSidebar,
-        hideSidebar,
-      } = this.config;
+      const { maxLevel, subMaxLevel, loadSidebar, hideSidebar } = this.config;
       const sidebarEl = dom.getNode('aside.sidebar');
       const sidebarNavEl = dom.getNode('.sidebar-nav');
       const sidebarToggleEl = dom.getNode('button.sidebar-toggle');
@@ -394,21 +387,31 @@ export function Render(Base) {
         sidebarNavEl,
         'li > a:not(.section-link, [target="_blank"])',
       );
+      pageLinks.forEach(elm => {
+        elm.classList.add('page-link');
+      });
+
+      this.#markSidebarGroups(sidebarNavEl, sidebarGroupStates);
+    }
+
+    /**
+     * Mark groups whenever their list renders. Only sidebar groups can collapse.
+     * @param {Element} navEl
+     * @param {Map<string | null, boolean | undefined>} [sidebarGroupStates]
+     */
+    #markSidebarGroups(navEl, sidebarGroupStates) {
+      const { collapseSidebarGroups, collapsibleSidebarGroups } = this.config;
       const pageLinkGroups = dom
         // NOTE: Using filter() method as a replacement for :has() selector. It
         // would be preferable to use only 'li:not(:has(> a))' selector
         // but the :has() selector is not supported by our Jest test environment
         // See: https://github.com/jsdom/jsdom/issues/3506#issuecomment-1769782333
-        .findAll(sidebarEl, 'li')
+        .findAll(navEl, 'li')
         .filter(
           elm =>
             elm.querySelector(':scope > ul') &&
             !elm.querySelector(':scope > a'),
         );
-
-      pageLinks.forEach(elm => {
-        elm.classList.add('page-link');
-      });
 
       pageLinkGroups.forEach(elm => {
         elm.classList.add('group');
@@ -448,11 +451,12 @@ export function Render(Base) {
         const rootList = elm.parentElement;
 
         if (
+          sidebarGroupStates &&
           collapsibleSidebarGroups &&
           groupTitle &&
-          rootList?.parentElement === sidebarNavEl
+          rootList?.parentElement === navEl
         ) {
-          const groupId = `${[...sidebarNavEl.children].indexOf(rootList)}:${[...rootList.children].indexOf(elm)}`;
+          const groupId = `${[...navEl.children].indexOf(rootList)}:${[...rootList.children].indexOf(elm)}`;
           const isCollapsed =
             sidebarGroupStates.get(groupId) ?? collapseSidebarGroups;
 
@@ -506,6 +510,14 @@ export function Render(Base) {
         }
         this.#addTextAsTitleAttribute(`${selector} a`);
       });
+
+      const mergedNav = dom.find('.app-nav-merged');
+      if (mergedNav) {
+        this.#markSidebarGroups(mergedNav);
+      }
+
+      // The navbar can finish loading after the sidebar has rendered.
+      this._markAppNavActiveElm();
     }
 
     #appendNavbarPath(selector) {

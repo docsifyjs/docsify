@@ -25,6 +25,17 @@
 @media screen and (max-width: 640px) {
   .app-nav-merged {
     display: block;
+
+    /* Share the first sidebar group's top border, ignoring plugin scripts. */
+    &:has(
+        + .sidebar-nav
+          > ul:nth-child(1 of :not(script, style, [hidden]))
+          > li.group:first-child
+      )
+      > ul:last-child
+      > li.group:last-child {
+      border-bottom: 0;
+    }
   }
 
   body:has(.sidebar.show) {
