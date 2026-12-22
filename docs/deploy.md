@@ -267,3 +267,15 @@ curl -T site.tar.gz "https://deed.page/v1/sites?slug=my-docs"
 ```
 
 The response includes the live `https://my-docs.deed.page/` URL and a token. To publish an update to the same slug, run the same command with `-H "Authorization: Bearer <token>"`. A single upload is capped at 4 MB; see the [deed.page docs](https://deed.page/docs) for larger sites.
+
+## BrewPage
+
+[BrewPage](https://brewpage.app) hosts temporary copies of a site, which suits previews and review links. No account or build step is needed. Zip the `docs` folder and upload it:
+
+```bash
+rm -f site.zip
+(cd docs && zip -qr ../site.zip .)
+curl -F "archive=@site.zip" "https://brewpage.app/api/sites?ttl=7"
+```
+
+`ttl` is the number of days the site stays up. The response includes the live `link` and an `ownerToken`, which you need to update or delete the site. One site can hold up to 200 files and 20 MB; see the [BrewPage API docs](https://brewpage.app/api) for the details.
