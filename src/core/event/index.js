@@ -63,17 +63,20 @@ export function Events(Base) {
         return;
       }
 
-      const observer = new IntersectionObserver(
-        entries => {
-          const isIntersecting = entries[0].isIntersecting;
-          const op = isIntersecting ? 'remove' : 'add';
+      const updateSticky = () => {
+        dom.body.classList.toggle(
+          'sticky',
+          coverElm.getBoundingClientRect().bottom < 1,
+        );
+      };
 
-          dom.body.classList[op]('sticky');
-        },
-        // Exclude edge contact when the cover ends at the viewport top.
-        { threshold: 0.01, rootMargin: '-1px 0px 0px 0px' },
-      );
+      // Update before paint when a scroll crosses the cover boundary.
+      dom.on('scroll', updateSticky);
 
+      // Also handle the cover appearing, disappearing or resizing without a scroll.
+      const observer = new IntersectionObserver(updateSticky, {
+        rootMargin: '-1px 0px 0px 0px',
+      });
       observer.observe(coverElm);
     }
 

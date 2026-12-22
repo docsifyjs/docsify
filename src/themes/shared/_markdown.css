@@ -14,9 +14,11 @@
     margin-top: var(--_navbar-offset);
   }
 
-  /* Keep the navbar in view when a cover link targets the first heading. */
-  :where(.cover.show + .app-nav) ~ main & {
-    scroll-margin-top: calc(var(--_navbar-offset) - var(--scroll-padding-top));
+  /* Align the cover's bottom with the viewport top while respecting scroll padding. */
+  :where(.cover.show) + .app-nav ~ main & {
+    --_content-offset: max(var(--_navbar-offset), var(--scroll-padding-top));
+    margin-top: var(--_content-offset);
+    scroll-margin-top: calc(var(--_content-offset) - var(--scroll-padding-top));
 
     > :is(h1, h2, h3, h4, h5, h6):first-child {
       scroll-margin-top: inherit;
