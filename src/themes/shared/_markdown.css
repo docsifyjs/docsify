@@ -1,6 +1,9 @@
 /* Markdown */
 /* ========================================================================== */
 .markdown-section {
+  --_navbar-offset: calc(
+    var(--navbar-height) + var(--content-margin-inline) / 2
+  );
   position: relative;
   width: var(--content-max-width);
   max-width: calc(100% - (var(--content-margin-inline) * 2));
@@ -8,14 +11,11 @@
   padding-bottom: 2rem;
 
   body:has(.app-nav) & {
-    --_navbar-offset: calc(
-      var(--navbar-height) + var(--content-margin-inline) / 2
-    );
     margin-top: var(--_navbar-offset);
   }
 
   /* Align the cover's bottom with the viewport top while respecting scroll padding. */
-  :where(.cover.show) + .app-nav ~ main & {
+  :where(.cover.show) + :is(.app-nav, .github-corner) ~ main & {
     --_content-offset: max(var(--_navbar-offset), var(--scroll-padding-top));
     margin-top: var(--_content-offset);
     scroll-margin-top: calc(var(--_content-offset) - var(--scroll-padding-top));

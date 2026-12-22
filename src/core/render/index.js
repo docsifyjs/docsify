@@ -724,12 +724,12 @@ export function Render(Base) {
       if (el) {
         let html = '';
 
-        if (config.repo) {
-          html += tpl.corner(config.repo, config.cornerExternalLinkTarget);
-        }
-
         if (config.coverpage) {
           html += tpl.cover();
+        }
+
+        if (config.repo) {
+          html += tpl.corner(config.repo, config.cornerExternalLinkTarget);
         }
 
         if (config.logo) {
