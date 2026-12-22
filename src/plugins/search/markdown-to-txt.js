@@ -40,6 +40,8 @@ function helpersCleanup(string) {
   return string && string.replace('!>', '').replace('?>', '');
 }
 
+// Blocks start with a space so that the text of adjacent blocks is not joined.
+// Code blocks and headings also end with one, as plain text can directly follow them in a list item.
 const markdownToTxtRenderer = {
   space() {
     return '';
@@ -47,7 +49,7 @@ const markdownToTxtRenderer = {
 
   code({ text }) {
     const code = text.replace(/\n$/, '');
-    return escape(code);
+    return ` ${escape(code)} `;
   },
 
   blockquote({ tokens }) {
@@ -59,7 +61,7 @@ const markdownToTxtRenderer = {
   },
 
   heading({ tokens }) {
-    return this.parser?.parseInline(tokens) || '';
+    return ` ${this.parser?.parseInline(tokens) || ''} `;
   },
 
   hr() {
@@ -107,7 +109,7 @@ const markdownToTxtRenderer = {
 
     itemBody += this.parser?.parse(item.tokens, !!item.loose);
 
-    return `${itemBody || ''}`;
+    return ` ${itemBody.trim()}`;
   },
 
   /**
@@ -119,7 +121,7 @@ const markdownToTxtRenderer = {
   },
 
   paragraph({ tokens }) {
-    return this.parser?.parseInline(tokens) || '';
+    return ` ${this.parser?.parseInline(tokens) || ''}`;
   },
 
   table(token) {
@@ -151,7 +153,7 @@ const markdownToTxtRenderer = {
   },
 
   tablecell(token) {
-    return this.parser?.parseInline(token.tokens) || '';
+    return ` ${this.parser?.parseInline(token.tokens) || ''}`;
   },
 
   strong({ tokens }) {
