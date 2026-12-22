@@ -70,7 +70,8 @@ export function Events(Base) {
 
           dom.body.classList[op]('sticky');
         },
-        { threshold: 0.01 },
+        // Exclude edge contact when the cover ends at the viewport top.
+        { threshold: 0.01, rootMargin: '-1px 0px 0px 0px' },
       );
 
       observer.observe(coverElm);
