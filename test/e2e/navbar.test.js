@@ -57,6 +57,36 @@ test.describe('Navbar and GitHub corner on pages with a cover', () => {
     await expect(corner).toBeInViewport({ ratio: 1 });
   });
 
+  test('aligns navigation with the content in a wrapping flex body', async ({
+    page,
+  }) => {
+    await docsifyInit({
+      ...site,
+      config: { repo },
+      style: `${site.style}
+        body { display: flex; flex-wrap: wrap; }
+        .cover { min-height: 150vh; }
+      `,
+    });
+
+    const navbar = page.locator('.app-nav');
+    const corner = page.locator('.github-corner');
+    await page.getByRole('link', { name: 'Get Started' }).click();
+    await expect(page.locator('#welcome')).toBeInViewport();
+    await expect(navbar).toBeInViewport({ ratio: 1 });
+    await expect(corner).toBeInViewport({ ratio: 1 });
+
+    // Change the cover height while the page is already scrolled past it.
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const mainTop = await page.locator('main').evaluate(el => el.offsetTop);
+    await expect(navbar).toHaveCSS('top', `${mainTop}px`);
+    await expect(corner).toHaveCSS('top', `${mainTop}px`);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(navbar).toBeInViewport({ ratio: 1 });
+    await expect(corner).toBeInViewport({ ratio: 1 });
+  });
+
   test('keeps the GitHub corner visible at the first heading without a navbar', async ({
     page,
   }) => {

@@ -78,6 +78,19 @@ export function Events(Base) {
         rootMargin: '-1px 0px 0px 0px',
       });
       observer.observe(coverElm);
+
+      // Images and fonts can resize the cover even while it is offscreen.
+      const mainElm = document.querySelector('main');
+      if (
+        mainElm &&
+        window.ResizeObserver &&
+        (this.config.loadNavbar || this.config.repo)
+      ) {
+        const resizeObserver = new ResizeObserver(() => {
+          dom.body.style.setProperty('--_main-top', `${mainElm.offsetTop}px`);
+        });
+        resizeObserver.observe(coverElm, { box: 'border-box' });
+      }
     }
 
     /**

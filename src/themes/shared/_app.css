@@ -61,9 +61,9 @@ main {
   }
 }
 
-/* Place the navbar and GitHub corner at the start of the content. */
+/* In a flex body, top: auto can leave both elements at the top of the cover. */
 body.sticky .cover.show ~ :is(.app-nav, .github-corner) {
-  top: auto;
+  top: var(--_main-top, auto);
 }
 
 .github-corner {
