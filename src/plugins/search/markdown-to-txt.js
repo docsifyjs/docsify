@@ -36,10 +36,6 @@ function escape(string) {
     : string || '';
 }
 
-function helpersCleanup(string) {
-  return string && string.replace('!>', '').replace('?>', '');
-}
-
 const markdownToTxtRenderer = {
   space() {
     return '';
@@ -118,8 +114,10 @@ const markdownToTxtRenderer = {
     return '';
   },
 
-  paragraph({ tokens }) {
-    return this.parser?.parseInline(tokens) || '';
+  paragraph({ text, tokens }) {
+    const content = this.parser?.parseInline(tokens) || '';
+    // Check the source so a marker inside inline code stays searchable.
+    return /^[!?]>/.test(text) ? content.slice(2) : content;
   },
 
   table(token) {
@@ -199,8 +197,7 @@ const _marked = marked.setOptions({
 export function markdownToTxt(markdown) {
   const unmarked = _marked.parse(markdown);
   const unescaped = unescape(unmarked);
-  const helpersCleaned = helpersCleanup(unescaped);
-  return helpersCleaned.trim();
+  return unescaped.trim();
 }
 
 export default markdownToTxt;
