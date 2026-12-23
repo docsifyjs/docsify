@@ -90,6 +90,22 @@ server {
 }
 ```
 
+## cPanel
+
+On shared hosting with cPanel, such as [ArabyHost](https://arabyhost.com/en/hosting/static-sites/), the site is served from the `public_html` folder. Upload the contents of your `docs` folder there with the File Manager; no build step is needed.
+
+If [`routerMode`](configuration.md#routermode) is set to `history`, put an `.htaccess` file next to `index.html`:
+
+```apacheconf
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule !\.(md|js|css|png|jpe?g|gif|svg|webp|ico)$ /index.html [L]
+```
+
+Missing files still get a 404 response, so the [`notFoundPage`](configuration.md#notfoundpage) option keeps working.
+
+To upload on every push, use the [cpanel-deploy](https://github.com/arabyhost/cpanel-deploy) action with a cPanel API token. There is a [working example](https://github.com/arabyhost/cpanel-deploy-examples/tree/main/docsify) with the workflow and the `.htaccess` file.
+
 ## Netlify
 
 1.  Login to your [Netlify](https://www.netlify.com/) account.
