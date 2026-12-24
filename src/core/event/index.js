@@ -63,17 +63,34 @@ export function Events(Base) {
         return;
       }
 
-      const observer = new IntersectionObserver(
-        entries => {
-          const isIntersecting = entries[0].isIntersecting;
-          const op = isIntersecting ? 'remove' : 'add';
+      const updateSticky = () => {
+        dom.body.classList.toggle(
+          'sticky',
+          coverElm.getBoundingClientRect().bottom < 1,
+        );
+      };
 
-          dom.body.classList[op]('sticky');
-        },
-        { threshold: 0.01 },
-      );
+      // Update before paint when a scroll crosses the cover boundary.
+      dom.on('scroll', updateSticky);
 
+      // Also handle the cover appearing, disappearing or resizing without a scroll.
+      const observer = new IntersectionObserver(updateSticky, {
+        rootMargin: '-1px 0px 0px 0px',
+      });
       observer.observe(coverElm);
+
+      // Images and fonts can resize the cover even while it is offscreen.
+      const mainElm = document.querySelector('main');
+      if (
+        mainElm &&
+        window.ResizeObserver &&
+        (this.config.loadNavbar || this.config.repo)
+      ) {
+        const resizeObserver = new ResizeObserver(() => {
+          dom.body.style.setProperty('--_main-top', `${mainElm.offsetTop}px`);
+        });
+        resizeObserver.observe(coverElm, { box: 'border-box' });
+      }
     }
 
     /**
@@ -397,7 +414,7 @@ export function Events(Base) {
       // Update page title
       dom.$.title = currentTitle || this.#title;
 
-      this.#markAppNavActiveElm();
+      this._markAppNavActiveElm();
       this.#markSidebarCurrentPage();
       this.#initHeadings();
     }
@@ -545,7 +562,7 @@ export function Events(Base) {
     /**
      * Marks the active app nav item
      */
-    #markAppNavActiveElm() {
+    _markAppNavActiveElm() {
       const href = resolveHref(this.router.toURL(this.route.path));
 
       ['.app-nav', '.app-nav-merged'].forEach(selector => {
@@ -563,9 +580,9 @@ export function Events(Base) {
           ?.closest('li');
         const oldActive = dom.find(navElm, 'li.active');
 
-        if (newActive && newActive !== oldActive) {
+        if (newActive !== oldActive) {
           oldActive?.classList.remove('active');
-          newActive.classList.add('active');
+          newActive?.classList.add('active');
         }
       });
     }
@@ -580,7 +597,7 @@ export function Events(Base) {
     #markSidebarActiveElm(href) {
       href ??= this.router.toURL(this.router.getCurrentPath());
 
-      const sidebar = dom.find('.sidebar');
+      const sidebar = dom.find('.sidebar-nav');
 
       if (!sidebar) {
         return;
@@ -589,11 +606,7 @@ export function Events(Base) {
       const matchingHref = stripUrlExceptId(/** @type {string} */ (href));
 
       const oldActive = dom.find(sidebar, 'li.active');
-      const newActive = findLinkByHref(
-        sidebar,
-        matchingHref,
-        '.sidebar-nav a',
-      )?.closest('li');
+      const newActive = findLinkByHref(sidebar, matchingHref)?.closest('li');
 
       if (newActive && newActive !== oldActive) {
         oldActive?.classList.remove('active');

@@ -61,6 +61,11 @@ main {
   }
 }
 
+/* In a flex body, top: auto can leave both elements at the top of the cover. */
+body.sticky .cover.show ~ :is(.app-nav, .github-corner) {
+  top: var(--_main-top, auto);
+}
+
 .github-corner {
   position: absolute;
   top: 0;
@@ -68,6 +73,15 @@ main {
   z-index: var(--z-github-corner);
   border-bottom: 0;
   text-decoration: none;
+
+  body.sticky:has(.sidebar-right.show) & {
+    right: var(--sidebar-width);
+  }
+
+  /* Keep the corner clickable above the full-height sidebar toggle. */
+  body.sticky:has(.sidebar-right) & {
+    z-index: calc(var(--z-sidebar-toggle) + 1);
+  }
 
   &:hover {
     .octo-arm {

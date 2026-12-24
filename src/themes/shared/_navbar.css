@@ -14,7 +14,7 @@
   padding-inline: var(--content-margin-inline);
   transition: left var(--duration-medium) ease;
 
-  &:has(~ .github-corner) {
+  body:has(> .github-corner) & {
     padding-inline-end: calc(var(--navbar-height) + 1em);
   }
 

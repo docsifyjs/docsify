@@ -111,11 +111,12 @@
   position: absolute;
   z-index: var(--z-sidebar);
   top: 0;
-  bottom: 0;
   left: 0;
   translate: calc(0px - var(--sidebar-width));
   width: var(--sidebar-width);
-  overscroll-behavior: contain;
+  /* Reserve scrollbar space while the sidebar still scrolls with the page. */
+  min-height: 100%;
+  overflow-y: scroll;
   border-right: 1px solid var(--sidebar-border-color);
   background: var(--sidebar-bg);
   color: var(--sidebar-color);
@@ -184,7 +185,8 @@
 
   body.sticky & {
     position: fixed;
-    overflow-y: scroll;
+    bottom: 0;
+    overscroll-behavior: contain;
   }
 }
 
