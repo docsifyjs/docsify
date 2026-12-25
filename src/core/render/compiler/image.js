@@ -1,6 +1,19 @@
 import { escapeHtml, getAndRemoveConfig } from '../utils.js';
 import { isAbsolutePath, getPath, getParentPath } from '../../router/util.js';
 
+export const resolveImageUrl = (href, contentBase, router) => {
+  if (isAbsolutePath(href)) {
+    return href;
+  }
+
+  const file = router.getFile();
+  const base = isAbsolutePath(file)
+    ? getParentPath(file)
+    : getPath(contentBase, getParentPath(router.getCurrentPath()));
+
+  return getPath(base, href);
+};
+
 export const imageCompiler = ({ renderer, contentBase, router }) =>
   (renderer.image = ({ href, title, text }) => {
     let url = href;
@@ -38,9 +51,7 @@ export const imageCompiler = ({ renderer, contentBase, router }) =>
       attrs.push(`id="${config.id}"`);
     }
 
-    if (!isAbsolutePath(href)) {
-      url = getPath(contentBase, getParentPath(router.getCurrentPath()), href);
-    }
+    url = resolveImageUrl(href, contentBase, router);
 
     return /* html */ `<img src="${escapeHtml(url)}" data-origin="${escapeHtml(href)}" alt="${escapeHtml(text)}" ${attrs.join(
       ' ',

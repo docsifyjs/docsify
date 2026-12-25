@@ -9,6 +9,7 @@ import {
 import { isMobile } from '../util/env.js';
 import { isExternal, isPrimitive } from '../util/core.js';
 import { Compiler } from './compiler.js';
+import { resolveImageUrl } from './compiler/image.js';
 import * as tpl from './tpl.js';
 import { prerenderEmbed } from './embed.js';
 
@@ -129,6 +130,21 @@ export function Render(Base) {
       }
 
       dom.setHTML(markdownElm, html);
+
+      // Raw HTML images bypass the Markdown renderer, so resolve their relative
+      // URLs against the same source file as Markdown images.
+      if (this.compiler) {
+        const { contentBase } = this.compiler;
+        markdownElm.querySelectorAll('img:not([data-origin])').forEach(img => {
+          const src = img.getAttribute('src');
+          if (src && !isAbsolutePath(src)) {
+            img.setAttribute(
+              'src',
+              resolveImageUrl(src, contentBase, this.router),
+            );
+          }
+        });
+      }
 
       // Execute markdown <script>
       if (
