@@ -38,6 +38,29 @@ describe('plugins/front-matter', () => {
     expect(result.body).toBe('# Body\n');
   });
 
+  test('keeps a # that is not preceded by whitespace in a value', () => {
+    const result = parseFrontMatter(
+      '---\ntitle: C# basics\nlink: https://example.com/guide#setup\ntags: [c#, f#]\n---\n# Body\n',
+    );
+
+    expect(result.attributes).toEqual({
+      title: 'C# basics',
+      link: 'https://example.com/guide#setup',
+      tags: ['c#', 'f#'],
+    });
+  });
+
+  test('strips a comment that starts after whitespace', () => {
+    const result = parseFrontMatter(
+      '---\ntitle: Hello # a comment\nauthor: "Jane # Doe" # quoted\n---\n# Body\n',
+    );
+
+    expect(result.attributes).toEqual({
+      title: 'Hello',
+      author: 'Jane # Doe',
+    });
+  });
+
   test('ignores content whose first line only contains dashes', () => {
     const markdown = 'Intro --- text\n\n---\n\nmiddle\n\n---\n\nend\n';
     const result = parseFrontMatter(markdown);

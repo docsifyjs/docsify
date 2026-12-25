@@ -47,8 +47,10 @@ var errors = [],
     key: new RegExp('([a-z0-9_-][ a-z0-9_-]+):( .+)?', 'i'),
     item: new RegExp('^-\\s+'),
     trim: new RegExp('^\\s+|\\s+$'),
+    // A '#' only starts a comment at the start of a line or after whitespace,
+    // so one that follows another character (`C#`, a URL fragment) is kept.
     comment: new RegExp(
-      '([^\\\'\\"#]+([\\\'\\"][^\\\'\\"]*[\\\'\\"])*)*(#.*)?',
+      '((?:[^\\\'\\"#\\s]#*|\\s)+([\\\'\\"][^\\\'\\"]*[\\\'\\"])*)*(#.*)?',
     ),
   };
 
