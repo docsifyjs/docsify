@@ -37,3 +37,18 @@ test('a trailing separator does not match unrelated sections', () => {
 test('a separator can still match literally', () => {
   expect(search('，').map(result => result.title)).toEqual(['使用']);
 });
+
+test('heading words that start with a colon are indexed', () => {
+  window.marked = marked;
+  window.Docsify = { slugify };
+  const router = { toURL: (path, { id }) => path + id };
+  const markdown =
+    '# The :hover pseudo-class\n\n# The :id parameter\n\n# Focus :id=custom';
+  const index = genIndex('/', markdown, router, 2, 'test');
+
+  expect(Object.values(index).map(({ slug, title }) => [slug, title])).toEqual([
+    ['/the-hover-pseudo-class', 'The :hover pseudo-class'],
+    ['/the-id-parameter', 'The :id parameter'],
+    ['/custom', 'Focus'],
+  ]);
+});

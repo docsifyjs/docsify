@@ -1,5 +1,5 @@
 import {
-  getAndRemoveConfig,
+  getAndRemoveHeadingId,
   removeAtag,
   getAndRemoveDocsifyIgnoreConfig,
 } from '../utils.js';
@@ -9,7 +9,7 @@ import { stripUrlExceptId } from '../../router/util.js';
 export const headingCompiler = ({ renderer, router, compiler }) =>
   (renderer.heading = function ({ tokens, depth, text }) {
     const parsedText = this.parser.parseInline(tokens);
-    let { str, config } = getAndRemoveConfig(parsedText);
+    let { str, id } = getAndRemoveHeadingId(parsedText);
     const nextToc = { depth, title: str };
 
     const { content, ignoreAllSubs, ignoreSubHeading } =
@@ -19,7 +19,7 @@ export const headingCompiler = ({ renderer, router, compiler }) =>
     nextToc.title = removeAtag(str);
     nextToc.ignoreAllSubs = ignoreAllSubs;
     nextToc.ignoreSubHeading = ignoreSubHeading;
-    const slug = slugify(config.id || text);
+    const slug = slugify(id || text);
     const url = router.toURL(router.getCurrentPath(), { id: slug });
     nextToc.slug = stripUrlExceptId(url);
 

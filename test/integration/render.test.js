@@ -307,6 +307,23 @@ Text</p></div>"
         '"<h6 id="h6-tag" tabindex="-1"><a href="#/?id=h6-tag" data-id="h6-tag" class="anchor"><span>h6 tag</span></a></h6>"',
       );
     });
+
+    test.each([
+      [
+        'The :hover pseudo-class',
+        'The :hover pseudo-class',
+        'the-hover-pseudo-class',
+      ],
+      ['The :id parameter', 'The :id parameter', 'the-id-parameter'],
+      ['Listening on :8080', 'Listening on :8080', 'listening-on-8080'],
+      ['The :hover rule :id=custom', 'The :hover rule', 'custom'],
+    ])('keeps words that start with a colon: %s', (markdown, text, id) => {
+      document.body.innerHTML = window.marked(`## ${markdown}`);
+      const heading = document.querySelector('h2');
+
+      expect(heading.textContent).toBe(text);
+      expect(heading.id).toBe(id);
+    });
   });
 
   // Links

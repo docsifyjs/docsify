@@ -1,5 +1,6 @@
 import {
   getAndRemoveConfig,
+  getAndRemoveHeadingId,
   getAndRemoveDocsifyIgnoreConfig,
   removeAtag,
   escapeHtml,
@@ -245,8 +246,8 @@ export function genIndex(path, content = '', router, depth, indexKey) {
     window.marked.walkTokens(tokens, token => {
       if (token.type === 'heading') {
         const parsedText = parser.parseInline(token.tokens ?? []);
-        const { config } = getAndRemoveConfig(parsedText);
-        headingIds.set(token, slugify(config.id || token.text));
+        const { id } = getAndRemoveHeadingId(parsedText);
+        headingIds.set(token, slugify(id || token.text));
       }
     });
   } finally {
@@ -261,7 +262,7 @@ export function genIndex(path, content = '', router, depth, indexKey) {
 
   tokens.forEach((token, tokenIndex) => {
     if (token.type === 'heading' && token.depth <= depth) {
-      const { str } = getAndRemoveConfig(token.text);
+      const { str } = getAndRemoveHeadingId(token.text);
 
       slug = router.toURL(path, { id: headingIds.get(token) });
 
