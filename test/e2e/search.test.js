@@ -694,6 +694,47 @@ test.describe('Search Plugin Tests', () => {
     });
   }
 
+  test('focusSearch respects focus moved while the sidebar opens', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await docsifyInit({
+      config: { sidebarPosition: 'right' },
+      markdown: {
+        homepage: '# Search fixture\n\n<button>Continue reading</button>',
+      },
+      scriptURLs: ['/dist/plugins/search.js'],
+      styleURLs: ['/dist/themes/core.css'],
+      style: ':root { --duration-medium: 900ms; }',
+    });
+
+    const sidebar = page.locator('.sidebar');
+    const contentButton = page.getByRole('button', {
+      name: 'Continue reading',
+    });
+    await page.locator('.sidebar-toggle-button').click();
+    await expect(sidebar).toBeHidden();
+    await page.keyboard.press('Backslash');
+
+    const animationCount = await sidebar.evaluate(element => {
+      const animations = element.getAnimations();
+      animations.forEach(animation => animation.pause());
+      return animations.length;
+    });
+    expect(animationCount).toBeGreaterThan(0);
+
+    await page.keyboard.press('/');
+    await contentButton.focus();
+    await sidebar.evaluate(async element => {
+      const animations = element.getAnimations();
+      animations.forEach(animation => animation.finish());
+      await Promise.allSettled(animations.map(animation => animation.finished));
+    });
+
+    await expect(contentButton).toBeFocused();
+  });
+
   test('handles custom focusSearch binding', async ({ page }) => {
     const docsifyInitConfig = {
       config: {

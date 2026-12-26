@@ -78,6 +78,8 @@ const install = function (hook, vm) {
             sidebarToggleElm?.click();
           }
 
+          const focusedElm = document.activeElement;
+
           // Wait for the sidebar's transitions before focusing its search field.
           await Promise.allSettled(
             sidebarElm
@@ -86,7 +88,10 @@ const install = function (hook, vm) {
               .map(transition => transition.finished),
           );
 
-          if (sidebarElm.classList.contains('show')) {
+          if (
+            sidebarElm.classList.contains('show') &&
+            document.activeElement === focusedElm
+          ) {
             searchElm.focus();
           }
         },
