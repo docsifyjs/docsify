@@ -13,7 +13,7 @@ import { markdownToTxt } from './markdown-to-txt.js';
 import Dexie from 'dexie';
 
 let INDEXES = [];
-const INDEX_VERSION = 2;
+const INDEX_VERSION = 3;
 
 const db = new Dexie('docsify');
 db.version(1).stores({
