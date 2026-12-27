@@ -82,21 +82,26 @@ export class Compiler {
    *
    * @param {string}   href   The href to the file to embed in the page.
    * @param {string}   title  Title of the link used to make the embed.
+   * @param {string}   [basePath] Directory to resolve a relative href against,
+   *                   such as the directory of the file that contains a nested
+   *                   include. Defaults to the directory of the current route.
    *
    * @return {any} Return value description.
    */
-  compileEmbed(href, title) {
+  compileEmbed(href, title, basePath) {
     const { str, config } = getAndRemoveConfig(title);
     let embed;
     title = str;
 
     if (config.include) {
       if (!isAbsolutePath(href)) {
-        href = getPath(
-          this.contentBase,
-          getParentPath(this.router.getCurrentPath()),
-          href,
-        );
+        href = basePath
+          ? getPath(basePath, href)
+          : getPath(
+              this.contentBase,
+              getParentPath(this.router.getCurrentPath()),
+              href,
+            );
       }
 
       let media;
