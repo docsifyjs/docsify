@@ -152,6 +152,29 @@ test.describe('Configuration options', () => {
     });
   });
 
+  test('collapseSidebar starts with only the toggle visible on desktop', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await docsifyInit({
+      config: { collapseSidebar: true },
+      markdown: { homepage: '# Hello World' },
+      styleURLs: ['/dist/themes/core.css'],
+    });
+
+    const sidebar = page.locator('.sidebar');
+    const toggle = page.locator('.sidebar-toggle-button');
+
+    await expect(sidebar).not.toHaveClass(/show/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAccessibleName('Show primary navigation');
+
+    await toggle.click();
+    await expect(sidebar).toHaveClass(/show/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveAccessibleName('Hide primary navigation');
+  });
+
   test.describe('sidebarPosition', () => {
     test('right: renders the sidebar and toggle on the right', async ({
       page,

@@ -6,7 +6,6 @@ import {
   getPath,
   isAbsolutePath,
 } from '../router/util.js';
-import { isMobile } from '../util/env.js';
 import { isExternal, isPrimitive } from '../util/core.js';
 import { Compiler } from './compiler.js';
 import * as tpl from './tpl.js';
@@ -355,8 +354,6 @@ export function Render(Base) {
 
       dom.setHTML('.sidebar-nav', this.compiler.sidebar(text, maxLevel));
       this.#normalizeSidebarPageLinks(sidebarNavEl);
-
-      sidebarToggleEl.setAttribute('aria-expanded', String(!isMobile()));
 
       const activeEl = /** @type {HTMLElement | null} */ (
         findLinkByHref(sidebarNavEl, this.router.toURL(this.route.path), 'a')

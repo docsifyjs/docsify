@@ -11,6 +11,7 @@ const defaultDocsifyConfig = () => ({
   autoHeader: false,
   basePath: '',
   catchPluginErrors: true,
+  collapseSidebar: false,
   collapseSidebarGroups: false,
   collapsibleSidebarGroups: false,
   cornerExternalLinkTarget:
