@@ -179,6 +179,17 @@ Text</p></div>"
       expect(output).toContain('class="language-js"');
       expect(output).toContain('token keyword');
     });
+
+    test('highlights fences with metadata after the language', async function () {
+      const output = window.marked(stripIndent`
+        \`\`\`js title="app.js" {1}
+        const answer = 42;
+        \`\`\`
+      `);
+
+      expect(output).toContain('data-lang="js title=&quot;app.js&quot; {1}"');
+      expect(output).toContain('token keyword');
+    });
   });
 
   // Images
