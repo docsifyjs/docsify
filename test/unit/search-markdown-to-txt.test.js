@@ -23,7 +23,13 @@ describe('search markdown to text', () => {
     ['- # Alpha\n  Beta', 'Alpha Beta'],
     ['- [ ] Alpha\n\n- [x] Beta\n\n  Gamma', 'Alpha Beta Gamma'],
     ['> Alpha\n>\n> Beta', 'Alpha Beta'],
+    ['- Alpha\n  ***\n  Beta', 'Alpha Beta'],
+    ['- Alpha\n  <!-- comment -->\n  Beta', 'Alpha Beta'],
   ])('separates the text of adjacent blocks in %j', (markdown, expected) => {
     expect(markdownToTxt(markdown)).toBe(expected);
+  });
+
+  test('does not add spaces around inline HTML', () => {
+    expect(markdownToTxt('Al<b>ph</b>a')).toBe('Alpha');
   });
 });

@@ -42,6 +42,7 @@ function helpersCleanup(string) {
 
 // Blocks start with a space so that the text of adjacent blocks is not joined.
 // Code blocks and headings also end with one, as plain text can directly follow them in a list item.
+// For the same reason, horizontal rules and HTML blocks are replaced by a space.
 const markdownToTxtRenderer = {
   space() {
     return '';
@@ -56,8 +57,8 @@ const markdownToTxtRenderer = {
     return this.parser?.parse(tokens) || '';
   },
 
-  html() {
-    return '';
+  html({ block }) {
+    return block ? ' ' : '';
   },
 
   heading({ tokens }) {
@@ -65,7 +66,7 @@ const markdownToTxtRenderer = {
   },
 
   hr() {
-    return '';
+    return ' ';
   },
 
   list(token) {

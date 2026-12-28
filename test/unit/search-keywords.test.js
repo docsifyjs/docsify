@@ -8,7 +8,7 @@ jest.unstable_mockModule('dexie', () => ({
     version() {
       return { stores() {} };
     }
-    expires = { get: () => ({ version: 2, value: Infinity }) };
+    expires = { get: () => ({ version: 3, value: Infinity }) };
     search = { where: () => ({ toArray: () => records }) };
   },
 }));
