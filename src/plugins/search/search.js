@@ -366,9 +366,13 @@ export function search(query) {
   const matchingResults = [];
 
   query = query.trim();
+  if (!query) {
+    return [];
+  }
+
   let keywords = query.split(/[\s\-，\\/]+/);
   if (keywords.length !== 1) {
-    keywords = [query, ...keywords];
+    keywords = [query, ...keywords.filter(Boolean)];
   }
 
   const regExps = keywords.map(
