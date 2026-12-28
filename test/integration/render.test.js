@@ -188,6 +188,9 @@ Text</p></div>"
       `);
 
       expect(output).toContain('data-lang="js title=&quot;app.js&quot; {1}"');
+      expect(output).toContain(
+        'class="language-js title=&quot;app.js&quot; {1}"',
+      );
       expect(output).toContain('token keyword');
     });
   });
