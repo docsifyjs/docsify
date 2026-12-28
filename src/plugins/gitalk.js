@@ -1,3 +1,4 @@
+/* global gitalk */
 const window = /** @type {any} */ (globalThis);
 
 function install(hook) {
@@ -19,7 +20,8 @@ function install(hook) {
       el.removeChild(/** @type {Node} */ (el.firstChild));
     }
 
-    window.gitalk.render('gitalk-container');
+    // @ts-expect-error user's global; a top-level `const` is not on `window`
+    gitalk.render('gitalk-container');
   });
 }
 
