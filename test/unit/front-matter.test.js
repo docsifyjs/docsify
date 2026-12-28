@@ -61,6 +61,35 @@ describe('plugins/front-matter', () => {
     });
   });
 
+  test('strips a comment after an apostrophe in an unquoted value', () => {
+    const result = parseFrontMatter(
+      "---\ntitle: C# Developer's Guide # draft\nauthor: 'Jane # Doe' # quoted\ntags: ['a # b', c] # list\n---\n# Body\n",
+    );
+
+    expect(result.attributes).toEqual({
+      title: "C# Developer's Guide",
+      author: 'Jane # Doe',
+      tags: ['a # b', 'c'],
+    });
+  });
+
+  test('only parses values that look like dates as dates', () => {
+    const result = parseFrontMatter(
+      '---\ntitle: C# 12\nlink: https://example.com/guide#123\nversion: Version 2\ndate: 2024-01-15\nupdated: 2024-01-15T10:30:00Z\n---\n# Body\n',
+    );
+    const { date, updated, ...rest } = result.attributes;
+
+    expect(rest).toEqual({
+      title: 'C# 12',
+      link: 'https://example.com/guide#123',
+      version: 'Version 2',
+    });
+    expect(date).toBeInstanceOf(Date);
+    expect(date.toISOString()).toBe('2024-01-15T00:00:00.000Z');
+    expect(updated).toBeInstanceOf(Date);
+    expect(updated.toISOString()).toBe('2024-01-15T10:30:00.000Z');
+  });
+
   test('ignores content whose first line only contains dashes', () => {
     const markdown = 'Intro --- text\n\n---\n\nmiddle\n\n---\n\nend\n';
     const result = parseFrontMatter(markdown);
