@@ -25,9 +25,7 @@ docs/zh-cn/guide.md   => http://domain.com/#/zh-cn/guide
 
 ## Sidebar
 
-In order to have a sidebar, you can create your own `_sidebar.md` (see [this documentation's sidebar](https://github.com/docsifyjs/docsify/blob/main/docs/_sidebar.md) for an example):
-
-First, you need to set `loadSidebar` to **true**. Details are available in the [configuration paragraph](configuration.md#loadsidebar).
+You can generate `_sidebar.md` from your Markdown files or write it by hand. In either case, set [`loadSidebar`](configuration.md#loadsidebar) to `true` in `index.html`.
 
 ```html
 <!-- index.html -->
@@ -40,7 +38,29 @@ First, you need to set `loadSidebar` to **true**. Details are available in the [
 <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>
 ```
 
-Create the `_sidebar.md`:
+If you publish on GitHub Pages, add a `.nojekyll` file to `./docs` so that GitHub Pages serves files that begin with an underscore.
+
+### Generate a sidebar
+
+Run [`docsify-cli`](https://github.com/docsifyjs/docsify-cli#generate-command) from your project root to create `docs/_sidebar.md`.
+
+```bash
+docsify generate ./docs
+```
+
+For the directory structure above, the CLI creates a single sidebar with a link to `guide.md` and a group for the pages in `zh-cn/`.
+
+The CLI leaves an existing sidebar untouched by default. After adding, moving, or removing pages, use `--overwrite` to regenerate it. **This replaces the entire file, including any manual edits.**
+
+```bash
+docsify generate ./docs --overwrite
+```
+
+To use a custom filename, run `docsify generate ./docs --sidebar menu.md` and set `loadSidebar: 'menu.md'` in `index.html`.
+
+### Write a sidebar by hand
+
+Create `docs/_sidebar.md` with a list of links. See [this documentation's sidebar](https://github.com/docsifyjs/docsify/blob/main/docs/_sidebar.md) for an example.
 
 ```markdown
 <!-- docs/_sidebar.md -->
@@ -64,8 +84,6 @@ To create section headers:
   - [Page 2](page-2.md)
   - [Page 3](page-3.md)
 ```
-
-You need to create a `.nojekyll` in `./docs` to prevent GitHub Pages from ignoring files that begin with an underscore.
 
 > [!IMPORTANT] Docsify only looks for `_sidebar.md` in the current folder, and uses that, otherwise it falls back to the one configured using `window.$docsify.loadSidebar` config.
 
