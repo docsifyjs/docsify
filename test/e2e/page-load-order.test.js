@@ -67,6 +67,46 @@ test.describe('Page load order', () => {
     await expect(page.locator('#main')).not.toContainText('Included text');
   });
 
+  test('calls ready once when navigation interrupts the first page load', async ({
+    page,
+  }) => {
+    const slow = await holdResponse(page, '**/slow.md', 'Included text');
+    await docsifyInit({
+      config: {
+        plugins: [
+          function (hook, vm) {
+            window.hookCalls = [];
+            hook.ready(() => window.hookCalls.push('ready'));
+            hook.doneEach(() =>
+              window.hookCalls.push(`doneEach ${vm.route.path}`),
+            );
+          },
+        ],
+      },
+      markdown: { homepage: '# Home\n\n[slow](slow.md ":include")' },
+      routes: {
+        'b.md': '# Page B',
+        'c.md': '# Page C',
+      },
+      waitForSelector: 'body',
+    });
+    const hookCalls = () => page.evaluate(() => window.hookCalls);
+
+    await slow.requestSeen;
+    await navigate(page, '/b');
+    await expect(page.locator('#main h1')).toHaveText('Page B');
+    expect(await hookCalls()).toEqual(['doneEach /b', 'ready']);
+
+    slow.release();
+    await settle(page);
+    await expect(page.locator('#main h1')).toHaveText('Page B');
+    expect(await hookCalls()).toEqual(['doneEach /b', 'ready']);
+
+    await navigate(page, '/c');
+    await expect(page.locator('#main h1')).toHaveText('Page C');
+    expect(await hookCalls()).toEqual(['doneEach /b', 'ready', 'doneEach /c']);
+  });
+
   test('ignores a sidebar that arrives after navigating away', async ({
     page,
   }) => {

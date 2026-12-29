@@ -37,6 +37,8 @@ export function Fetch(Base) {
     /** @type {any} */
     #last;
 
+    #isReady = false;
+
     /**
      * Incremented by every `$fetch()`. Async work started for a page checks it
      * so a slow load of an earlier page can't render over a newer one.
@@ -254,6 +256,11 @@ export function Fetch(Base) {
       const done = () => {
         this.callHook('doneEach');
         cb();
+
+        if (!this.#isReady) {
+          this.#isReady = true;
+          this.callHook('ready');
+        }
       };
 
       const onlyCover = this._fetchCover();
@@ -348,7 +355,7 @@ export function Fetch(Base) {
     }
 
     initFetch() {
-      this.$fetch(() => this.callHook('ready'));
+      this.$fetch();
     }
   };
 }
