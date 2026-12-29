@@ -341,7 +341,7 @@ export function ignoreDiacriticalMarks(keyword) {
   return keyword;
 }
 
-// The escaped title and body of an index record only depend on the record,
+// The normalized title and body of an index record only depend on the record,
 // so they are worked out on first use instead of on every search.
 const preparedPosts = new WeakMap();
 
@@ -349,14 +349,33 @@ function preparePost(post, postTitle, postContent) {
   let prepared = preparedPosts.get(post);
   if (!prepared) {
     prepared = {
-      title: escapeHtml(ignoreDiacriticalMarks(postTitle)),
-      content: postContent
-        ? escapeHtml(ignoreDiacriticalMarks(postContent))
-        : postContent,
+      title: ignoreDiacriticalMarks(postTitle),
+      content: ignoreDiacriticalMarks(postContent),
     };
     preparedPosts.set(post, prepared);
   }
   return prepared;
+}
+
+/**
+ * Escape text for HTML and wrap the parts that match in `<mark>`. The text is
+ * escaped after matching, so a query never matches part of an HTML entity.
+ *
+ * @param {String} text Plain text
+ * @param {RegExp} regEx Global pattern without groups
+ * @returns {String} HTML
+ */
+function highlight(text, regEx) {
+  const matches = text.match(regEx) || [];
+
+  return text
+    .split(regEx)
+    .map((part, i) =>
+      i < matches.length
+        ? `${escapeHtml(part)}<mark>${escapeHtml(matches[i])}</mark>`
+        : escapeHtml(part),
+    )
+    .join('');
 }
 
 /**
@@ -380,10 +399,7 @@ export function search(query) {
     keyword =>
       // From https://github.com/sindresorhus/escape-string-regexp
       new RegExp(
-        escapeHtml(ignoreDiacriticalMarks(keyword)).replace(
-          /[|\\{}()[\]^$+*?.]/g,
-          '\\$&',
-        ),
+        ignoreDiacriticalMarks(keyword).replace(/[|\\{}()[\]^$+*?.]/g, '\\$&'),
         'gi',
       ),
   );
@@ -419,9 +435,7 @@ export function search(query) {
 
           const matchContent =
             handlePostContent &&
-            handlePostContent
-              .substring(start, end)
-              .replace(regEx, word => /* html */ `<mark>${word}</mark>`);
+            highlight(handlePostContent.substring(start, end), regEx);
 
           resultStr += matchContent;
         }
@@ -430,7 +444,7 @@ export function search(query) {
       if (matchesScore > 0) {
         const postPageTitle = post.pageTitle && post.pageTitle.trim();
         const matchingPost = {
-          title: handlePostTitle,
+          title: escapeHtml(handlePostTitle),
           content: postContent ? resultStr : '',
           url: postUrl,
           score: matchesScore,
