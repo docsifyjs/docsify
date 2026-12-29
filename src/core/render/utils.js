@@ -51,6 +51,28 @@ export function getAndRemoveConfig(str = '') {
 }
 
 /**
+ * Reads and removes the custom ID (`:id=value`) from heading text. Headings have
+ * no other config, so any other word that starts with a colon is kept as text.
+ *
+ * @param {string}   str   The heading text to parse.
+ *
+ * @return {{str: string, id: string | undefined}} The heading text without the custom ID, and the ID if there is one.
+ */
+export function getAndRemoveHeadingId(str = '') {
+  /** @type {string | undefined} */
+  let id;
+
+  str = str
+    .replace(/(?:^|\s):id=([\w%-]+)/, (m, value) => {
+      id = value;
+      return '';
+    })
+    .trim();
+
+  return { str, id };
+}
+
+/**
  * Remove the <a> tag from sidebar when the header with link, details see issue 1069
  * @param {string}   str   The string to deal with.
  *

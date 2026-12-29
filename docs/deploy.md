@@ -98,7 +98,7 @@ server {
 4.  Choose the repository where you store your docs, in the **Base Directory** add the subfolder where the files are stored. For example, it should be `docs`.
 5.  In the **Build Command** area leave it blank.
 6.  In the **Publish directory** area, if you have added the `docs` in the **Base Directory** you will see the publish directory populated with `docs/`
-7.  Netlify is smart enough to look for the the `index.html` file inside the `docs/` folder.
+7.  Netlify is smart enough to look for the `index.html` file inside the `docs/` folder.
 
 ### HTML5 router
 
@@ -279,3 +279,11 @@ curl -F "archive=@site.zip" "https://brewpage.app/api/sites?ttl=7"
 ```
 
 `ttl` is the number of days the site stays up. The response includes the live `link` and an `ownerToken`, which you need to update or delete the site. One site can hold up to 200 files and 20 MB; see the [BrewPage API docs](https://brewpage.app/api) for the details.
+
+## Statpio
+
+[Statpio](https://statpio.com) hosts static sites. No build step is needed: drop the `docs` folder on [statpio.com/drop](https://statpio.com/drop), and it is online for 30 days without an account. To publish from the terminal or CI, create an API key for your website and run:
+
+```bash
+npx statpio deploy docs --key <your-api-key>
+```
