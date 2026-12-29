@@ -495,6 +495,32 @@ test.describe('Search Plugin Tests', () => {
     await expect(results).toHaveText('Other site');
   });
 
+  test('keeps identical section links in separate search namespaces', async ({
+    page,
+  }) => {
+    const searchField = page.locator('input[type=search]');
+    const result = page.locator('.results-panel .matching-post a');
+    const visit = async (namespace, content, keyword = content) => {
+      await docsifyInit({
+        config: { search: { paths: ['/'], namespace } },
+        markdown: { homepage: '# Install\n\n' + content },
+        scriptURLs: ['/dist/plugins/search.js'],
+      });
+      await searchField.fill(keyword);
+      await expect(result).toHaveAttribute('href', '#/?id=install');
+    };
+
+    await visit(undefined, 'defaultkeyword');
+    await visit('first', 'firstkeyword');
+    await visit('second', 'secondkeyword');
+
+    // The original keywords can only come from the cached indexes.
+    await visit('first', 'changedkeyword', 'firstkeyword');
+    await searchField.fill('secondkeyword');
+    await expect(page.getByText('No Results!', { exact: true })).toBeVisible();
+    await visit(undefined, 'changedkeyword', 'defaultkeyword');
+  });
+
   test('keeps saving index when one auto path request fails with cached records', async ({
     page,
   }) => {
