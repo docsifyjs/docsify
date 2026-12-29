@@ -73,6 +73,30 @@ describe('plugins/front-matter', () => {
     });
   });
 
+  test("treats '' in a single-quoted value as an escaped quote", () => {
+    const result = parseFrontMatter(
+      "---\ntitle: 'Jane''s #1 Guide' # draft\ntags: ['Jane''s #1 Guide', Docs]\n---\n# Body\n",
+    );
+
+    expect(result.attributes).toEqual({
+      title: "Jane's #1 Guide",
+      tags: ["Jane's #1 Guide", 'Docs'],
+    });
+  });
+
+  test("keeps '' escapes next to quotes, commas and comments", () => {
+    const result = parseFrontMatter(
+      "---\nauthor: 'Jane''' # note\nempty: '' # note\ntags: ['it''s, ok', 'a # b'] # list\nitems:\n  - 'Jane''s #1' # x\n---\n# Body\n",
+    );
+
+    expect(result.attributes).toEqual({
+      author: "Jane'",
+      empty: '',
+      tags: ["it's, ok", 'a # b'],
+      items: ["Jane's #1"],
+    });
+  });
+
   test('only parses values that look like dates as dates', () => {
     const result = parseFrontMatter(
       '---\ntitle: C# 12\nlink: https://example.com/guide#123\nversion: Version 2\ndate: 2024-01-15\nupdated: 2024-01-15T10:30:00Z\n---\n# Body\n',

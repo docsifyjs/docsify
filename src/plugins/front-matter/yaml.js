@@ -37,7 +37,7 @@ var errors = [],
     regLevel: new RegExp('^([\\s\\-]+)'),
     invalidLine: new RegExp('^\\-\\-\\-|^\\.\\.\\.|^\\s*#.*|^\\s*$'),
     dashesString: new RegExp('^\\s*\\"([^\\"]*)\\"\\s*$'),
-    quotesString: new RegExp("^\\s*\\'([^\\']*)\\'\\s*$"),
+    quotesString: new RegExp("^\\s*\\'((?:[^\\']|\\'\\')*)\\'\\s*$"),
     float: new RegExp('^[+-]?[0-9]+\\.[0-9]+(e[+-]?[0-9]+(\\.[0-9]+)?)?$'),
     integer: new RegExp('^[+-]?[0-9]+$'),
     array: new RegExp('\\[\\s*(.*)\\s*\\]'),
@@ -163,7 +163,8 @@ function processValue(val) {
   } else if ((m = val.match(regex['dashesString']))) {
     return m[1];
   } else if ((m = val.match(regex['quotesString']))) {
-    return m[1];
+    // In a single-quoted string, '' is an escaped single quote.
+    return m[1].replace(/''/g, "'");
   } else if ((m = val.match(regex['float']))) {
     return parseFloat(m[0]);
   } else if ((m = val.match(regex['integer']))) {
@@ -405,7 +406,8 @@ function semanticAnalysis(blocks) {
  * start of the line or after whitespace, so one inside a word (`C#`, a URL
  * fragment) is kept. A quote only opens a quoted string at the start of a
  * value (after whitespace, `[`, `{` or `,`), so an apostrophe inside a word
- * (`Developer's`) does not hide a comment that follows it.
+ * (`Developer's`) does not hide a comment that follows it. Escaped quotes
+ * (`\"` in double quotes, `''` in single quotes) do not end the string.
  */
 function stripComment(line) {
   for (var i = 0, len = line.length; i < len; ++i) {
@@ -414,8 +416,16 @@ function stripComment(line) {
 
     if ((c == '"' || c == "'") && /[\s[{,]/.test(prev)) {
       var end = i + 1;
-      while (end < len && line[end] != c) {
-        end += c == '"' && line[end] == '\\' ? 2 : 1;
+      while (end < len) {
+        if (c == '"' && line[end] == '\\') {
+          end += 2;
+        } else if (line[end] != c) {
+          end += 1;
+        } else if (c == "'" && line[end + 1] == "'") {
+          end += 2;
+        } else {
+          break;
+        }
       }
       // Skip the quoted string; an unclosed quote is plain text.
       if (end < len) i = end;
