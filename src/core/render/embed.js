@@ -1,5 +1,5 @@
 import { stripIndent } from 'common-tags';
-import { getParentPath, getPath } from '../router/util.js';
+import { getParentPath, getPath, isAbsolutePath } from '../router/util.js';
 import { get } from '../util/ajax.js';
 
 const cached = new Map();
@@ -48,13 +48,16 @@ function walkFetchEmbed({ embedTokens, compile, fetch, frontMatter }, cb) {
           let path = currentToken.embed.url.split('/');
           path.pop();
           path = path.join('/');
+          const origin = isAbsolutePath(path)
+            ? ''
+            : `${window.location.protocol}//${window.location.host}`;
           // Resolves relative links to absolute
           text = text.replace(/\[([^[\]]+)\]\(([^)]+)\)/g, x => {
             const linkBeginIndex = x.indexOf('(');
             if (x.slice(linkBeginIndex, linkBeginIndex + 2) === '(.') {
               return (
                 x.substring(0, linkBeginIndex) +
-                `(${window.location.protocol}//${window.location.host}${path}/` +
+                `(${origin}${path}/` +
                 x.substring(linkBeginIndex + 1, x.length - 1) +
                 ')'
               );

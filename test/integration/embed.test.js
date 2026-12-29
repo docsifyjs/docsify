@@ -325,6 +325,42 @@ Command | Description | Parameters
     ).toBeTruthy();
   });
 
+  test.each([
+    {
+      name: 'local',
+      include: '_media/page.md',
+      expected: `${process.env.TEST_HOST}/_media/./image.png`,
+    },
+    {
+      name: 'external',
+      include: 'https://example.com/repo/page.md',
+      expected: 'https://example.com/repo/./image.png',
+    },
+  ])(
+    'embed $name markdown resolves relative links against its URL',
+    async ({ include, expected }) => {
+      await docsifyInit({
+        markdown: {
+          homepage: `
+            # Embed Test
+
+            [include](${include} ':include')
+          `,
+        },
+        routes: {
+          [include]: '![image](./image.png)',
+        },
+      });
+
+      expect(
+        await waitForFunction(() => !!document.querySelector('#main img')),
+      ).toBeTruthy();
+      expect(document.querySelector('#main img').getAttribute('src')).toBe(
+        expected,
+      );
+    },
+  );
+
   test('embed file table cell', async () => {
     await docsifyInit({
       markdown: {
