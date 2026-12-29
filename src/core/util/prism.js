@@ -225,7 +225,8 @@ const depTreeCache = {};
  * Normalizes the declared code-block language and provides a safe HTML value.
  *
  * - `codeLang`: normalized user-declared language (fallback: `markup`)
- * - `prismLang`: resolved Prism language key used for dependency/highlight lookup
+ * - `prismLang`: resolved Prism language key used for dependency/highlight lookup,
+ *   taken from the first word of the declaration
  * - `escapedLang`: escaped language for safe insertion into HTML attributes
  *
  * @param {*} lang
@@ -234,7 +235,10 @@ const depTreeCache = {};
 export const sanitizeCodeLang = lang => {
   const codeLang =
     typeof lang === 'string' && lang.trim().length ? lang.trim() : 'markup';
-  const prismLang = lang_aliases[codeLang] || codeLang;
+  // The first word is the language. The rest, such as a title or line numbers,
+  // stays in the HTML for plugins, but is unknown to Prism.
+  const [langName] = codeLang.split(/\s/);
+  const prismLang = lang_aliases[langName] || langName;
 
   return {
     codeLang,
