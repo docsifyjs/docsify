@@ -279,3 +279,11 @@ curl -F "archive=@site.zip" "https://brewpage.app/api/sites?ttl=7"
 ```
 
 `ttl` is the number of days the site stays up. The response includes the live `link` and an `ownerToken`, which you need to update or delete the site. One site can hold up to 200 files and 20 MB; see the [BrewPage API docs](https://brewpage.app/api) for the details.
+
+## Statpio
+
+[Statpio](https://statpio.com) hosts static sites. No build step is needed: drop the `docs` folder on [statpio.com/drop](https://statpio.com/drop), and it is online for 30 days without an account. To publish from the terminal or CI, create an API key for your website and run:
+
+```bash
+npx statpio deploy docs --key <your-api-key>
+```

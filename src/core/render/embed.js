@@ -95,7 +95,6 @@ function walkFetchEmbed({ embedTokens, compile, fetch, frontMatter }, cb) {
           let path = currentToken.embed.url.split('/');
           path.pop();
           path = path.join('/');
-          // The include URL already has an origin when basePath is a full URL
           const origin = isAbsolutePath(path)
             ? ''
             : `${window.location.protocol}//${window.location.host}`;
