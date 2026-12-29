@@ -4,11 +4,34 @@ import {
   getClickedLink,
   getSidebarNavigationTarget,
   isCurrentContextNavigation,
+  stringifyQuery,
 } from '../../src/core/router/util.js';
 
 // Suite
 // -----------------------------------------------------------------------------
 describe('router/util', () => {
+  // stringifyQuery()
+  // ---------------------------------------------------------------------------
+  describe('stringifyQuery()', () => {
+    test('keeps the case of keys and values', () => {
+      expect(stringifyQuery({ userId: 'AbC', q: 'Ä b' })).toBe(
+        '?userId=AbC&q=%C3%84%20b',
+      );
+    });
+
+    test('changes the id to lowercase', () => {
+      expect(stringifyQuery({ id: 'Quick-Start', ref: 'AbC' })).toBe(
+        '?id=quick-start&ref=AbC',
+      );
+    });
+
+    test('skips ignored keys and keeps keys without a value', () => {
+      expect(stringifyQuery({ id: 'a', flag: undefined }, ['id'])).toBe(
+        '?flag',
+      );
+    });
+  });
+
   describe('navigation click helpers', () => {
     test('finds a link from a nested click target', () => {
       document.body.innerHTML = '<a href="/guide"><span>Guide</span></a>';

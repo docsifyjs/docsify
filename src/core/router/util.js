@@ -138,11 +138,10 @@ export function stringifyQuery(obj, ignores = []) {
       continue;
     }
 
-    qs.push(
-      obj[key]
-        ? `${encode(key)}=${encode(obj[key])}`.toLowerCase()
-        : encode(key),
-    );
+    const param = obj[key] ? `${encode(key)}=${encode(obj[key])}` : encode(key);
+
+    // Only the id is a slug, the case of other values can be significant
+    qs.push(key === 'id' ? param.toLowerCase() : param);
   }
 
   return qs.length ? `?${qs.join('&')}` : '';
