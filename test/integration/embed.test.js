@@ -510,6 +510,66 @@ Command | Description
     );
   });
 
+  test('embed does not expand a self-include when a heading is opened directly', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await docsifyInit({
+      testURL: `${process.env.TEST_HOST}/docsify-init.html#/self?id=alpha`,
+      routes: {
+        'self.md': `
+          # Alpha
+
+          [self](self.md ':include')
+        `,
+      },
+    });
+
+    expect(await waitForText('#main', 'Alpha')).toBeTruthy();
+    expect(document.querySelectorAll('#main h1')).toHaveLength(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('circular include'),
+    );
+  });
+
+  test.each([
+    { first: 'a', second: 'b' },
+    { first: 'b', second: 'a' },
+  ])(
+    'embed expands identical pages independently when opening $first before $second',
+    async ({ first, second }) => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // Both pages include a.md, which is only circular on a.md itself.
+      const headingCounts = { a: 1, b: 2 };
+      const content = `
+        # Alpha
+
+        [a](a.md ':include')
+      `;
+      const expectPage = async page => {
+        // Heading links carry the route, so they show which page is rendered.
+        await waitForFunction(() =>
+          document
+            .querySelector('#main h1 a')
+            ?.getAttribute('href')
+            .startsWith(`#/${page}?`),
+        );
+        expect(document.querySelectorAll('#main h1')).toHaveLength(
+          headingCounts[page],
+        );
+      };
+
+      await docsifyInit({
+        testURL: `${process.env.TEST_HOST}/docsify-init.html#/${first}`,
+        routes: { 'a.md': content, 'b.md': content },
+      });
+      await expectPage(first);
+
+      window.location.hash = `#/${second}`;
+      await expectPage(second);
+    },
+  );
+
   test('embed allows a file to include another fragment of itself', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 

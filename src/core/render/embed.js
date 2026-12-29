@@ -1,5 +1,10 @@
 import { stripIndent } from 'common-tags';
-import { getParentPath, getPath, isAbsolutePath } from '../router/util.js';
+import {
+  getParentPath,
+  getPath,
+  isAbsolutePath,
+  stringifyQuery,
+} from '../router/util.js';
 import { get } from '../util/ajax.js';
 
 const cached = new Map();
@@ -32,6 +37,18 @@ function normalizeUrl(url) {
  */
 function getEmbedKey(url, fragment = '') {
   return `${normalizeUrl(url).split('#')[0]}#${fragment}`;
+}
+
+/**
+ * Builds the getEmbedKey key of the current page from the URL its content is
+ * fetched from, so every heading (`?id=`) of a page gives the same key.
+ *
+ * @param {any} router - The docsify router.
+ * @returns {string} - The key for the current page.
+ */
+function getPageKey(router) {
+  const { path, query } = router.parse();
+  return getEmbedKey(router.getFile(path) + stringifyQuery(query, ['id']));
 }
 
 /**
@@ -420,13 +437,18 @@ export function prerenderEmbed({ compiler, raw = '', fetch }, done) {
     compiler.contentBase,
     getParentPath(compiler.router.getCurrentPath()),
   );
-  let directoryCache = cached.get(contentDirectory);
-  if (!directoryCache) {
-    directoryCache = new Map();
-    cached.set(contentDirectory, directoryCache);
+  const pageKey = getPageKey(compiler.router);
+  // The expansion depends on the directory that relative includes resolve
+  // against and on the page that starts the include chain. An alias can serve
+  // the same file from several directories, so neither implies the other.
+  const cacheKey = JSON.stringify([contentDirectory, pageKey]);
+  let pageCache = cached.get(cacheKey);
+  if (!pageCache) {
+    pageCache = new Map();
+    cached.set(cacheKey, pageCache);
   }
 
-  const hit = directoryCache.get(raw);
+  const hit = pageCache.get(raw);
   if (hit) {
     const copy = hit.tokens.slice();
     copy.links = hit.links;
@@ -440,10 +462,10 @@ export function prerenderEmbed({ compiler, raw = '', fetch }, done) {
       fetch,
       depth: 0,
       // Seed with the current page so including it is caught at every level.
-      visited: new Set([getEmbedKey(compiler.router.getFile())]),
+      visited: new Set([pageKey]),
     },
     tokens => {
-      directoryCache.set(raw, { tokens: tokens.concat(), links: tokens.links });
+      pageCache.set(raw, { tokens: tokens.concat(), links: tokens.links });
       done(tokens);
     },
   );
