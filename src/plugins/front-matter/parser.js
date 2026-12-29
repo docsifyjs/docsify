@@ -10,7 +10,7 @@ const pattern =
   optionalByteOrderMark +
   '(= yaml =|---)' +
   '$([\\s\\S]*?)' +
-  '(?:\\2|\\.\\.\\.)' +
+  '^(?:\\2|\\.\\.\\.)' +
   '$' +
   '' +
   '(?:\\n)?)';
@@ -32,7 +32,7 @@ function extractor(string) {
 function parse(string) {
   const match = regex.exec(string);
 
-  if (!match) {
+  if (!match || match.index !== 0) {
     return {
       attributes: {},
       body: string,

@@ -540,6 +540,137 @@ test.describe('Sidebar Tests', () => {
     await expect(looseRootLink).toHaveCSS('background-image', 'none');
   });
 
+  test('shows one border between merged navbar and sidebar groups', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await docsifyInit({
+      config: { mergeNavbar: true, collapsibleSidebarGroups: true },
+      styleURLs: ['/dist/themes/core.css'],
+      html: `
+        <!DOCTYPE html>
+        <html>
+          <head><meta charset="UTF-8" /></head>
+          <body class="sidebar-group-box"><div id="app"></div></body>
+        </html>
+      `,
+      markdown: {
+        homepage: '# Home',
+        navbar: `
+          - Translations
+
+            - [English](/)
+            - [简体中文](/zh-cn/)
+        `,
+        sidebar: `
+          - Getting started
+
+            - [Quick start](quickstart.md)
+        `,
+      },
+    });
+
+    await page.locator('.sidebar-toggle-button').click();
+    const translations = page.locator('.app-nav-merged > ul > li.group');
+    const gettingStarted = page.locator('.sidebar-nav > ul > li.group');
+    await expect(translations).toHaveCSS('border-bottom-width', '0px');
+    await expect(gettingStarted).toHaveCSS('border-top-width', '1px');
+
+    // Plugins can insert a script before the first sidebar list.
+    await page.locator('.sidebar-nav').evaluate(el => {
+      el.prepend(document.createElement('script'));
+    });
+    await expect(translations).toHaveCSS('border-bottom-width', '0px');
+
+    await gettingStarted.locator('.group-toggle').click();
+    await expect(gettingStarted).toHaveClass(/collapse/);
+    await expect(translations).toHaveCSS('border-bottom-width', '0px');
+    await expect(gettingStarted).toHaveCSS('border-top-width', '1px');
+  });
+
+  test('keeps the group title and active language after switching languages', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await docsifyInit({
+      config: {
+        mergeNavbar: true,
+        collapsibleSidebarGroups: true,
+        alias: { '/.*/_navbar.md': '/_navbar.md' },
+      },
+      styleURLs: ['/dist/themes/core.css'],
+      style: ':root { --sidebar-link-color-active: rgb(7, 8, 9); }',
+      markdown: {
+        homepage: '# Home',
+        navbar: `
+          - Translations
+
+            - [English](/)
+            - [简体中文](/zh-cn/)
+        `,
+      },
+      routes: { 'zh-cn/README.md': '# 首页' },
+    });
+
+    const toggle = page.locator('.sidebar-toggle-button');
+    const navbar = page.locator('.app-nav-merged');
+    const title = navbar.getByText('Translations', { exact: true });
+    const expectLanguage = async language => {
+      await expect(page.locator('.app-nav li.active > a')).toHaveText(language);
+      const active = navbar.locator('li.active > a');
+      await expect(active).toHaveText(language);
+      await expect(active).toHaveCSS('color', 'rgb(7, 8, 9)');
+      await expect(title).toHaveCSS('font-weight', '600');
+    };
+
+    await toggle.click();
+    await expectLanguage('English');
+
+    await navbar.getByRole('link', { name: '简体中文' }).click();
+    await expect(page.locator('#main h1')).toHaveText('首页');
+    await toggle.click();
+    await expectLanguage('简体中文');
+
+    await navbar.getByRole('link', { name: 'English' }).click();
+    await expect(page.locator('#main h1')).toHaveText('Home');
+    await toggle.click();
+    await expectLanguage('English');
+    await expect(title).not.toHaveClass(/group-toggle/);
+
+    await page.addStyleTag({
+      content: ':root { --sidebar-group-title-font-weight: 700; }',
+    });
+    await expect(title).toHaveCSS('font-weight', '700');
+  });
+
+  test('keeps the merged navbar active when selecting sidebar pages and sections', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await docsifyInit({
+      config: { mergeNavbar: true, subMaxLevel: 2 },
+      styleURLs: ['/dist/themes/core.css'],
+      markdown: {
+        homepage: '# Home',
+        navbar: '- [English](/)',
+        sidebar: '- [Quick start](quickstart.md)',
+      },
+      routes: { 'quickstart.md': '# Quick start\n\n## Installation' },
+    });
+
+    const language = page.locator('.app-nav-merged li.active > a');
+    const sidebar = page.locator('.sidebar-nav');
+    const current = sidebar.locator('li.active > a');
+    await page.locator('.sidebar-toggle-button').click();
+    await sidebar.getByText('Quick start').click();
+    await expect(current).toHaveText('Quick start');
+    await expect(language).toHaveText('English');
+
+    await sidebar.getByText('Installation').click();
+    await expect(current).toHaveText('Installation');
+    await expect(language).toHaveText('English');
+  });
+
   test('keeps group border spacing when the last group collapses', async ({
     page,
   }) => {
