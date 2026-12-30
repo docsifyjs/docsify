@@ -16,13 +16,21 @@ import Dexie from 'dexie';
 let INDEXES = [];
 const INDEX_VERSION = 2;
 
-const db = new Dexie('docsify');
-db.version(1).stores({
+const defaultDb = new Dexie('docsify');
+defaultDb.version(1).stores({
   search: 'slug, title, body, path, indexKey',
   expires: 'key, value',
 });
 
-async function saveData(maxAge, expireKey, indexKey) {
+// Keep the original database usable by older sites on the same origin.
+// Separate indexes can contain identical links, so slug alone is not unique.
+const namespacedDb = new Dexie('docsify-search');
+namespacedDb.version(1).stores({
+  search: '[indexKey+slug], indexKey',
+  expires: 'key',
+});
+
+async function saveData(db, maxAge, expireKey, indexKey) {
   const records = [];
 
   Object.values(INDEXES).forEach(entry => {
@@ -58,7 +66,7 @@ async function saveData(maxAge, expireKey, indexKey) {
   });
 }
 
-async function getData(key, isExpireKey = false) {
+async function getData(db, key, isExpireKey = false) {
   if (isExpireKey) {
     const item = await /** @type {any} */ (db).expires.get(key);
     return item?.version === INDEX_VERSION ? item.value : 0;
@@ -480,10 +488,11 @@ export async function init(config, vm) {
 
   const expireKey = resolveExpireKey(config.namespace) + namespaceSuffix;
   const indexKey = resolveIndexKey(config.namespace) + namespaceSuffix;
+  const db = indexKey === LOCAL_STORAGE.INDEX_KEY ? defaultDb : namespacedDb;
 
-  const isExpired = (await getData(expireKey, true)) < Date.now();
+  const isExpired = (await getData(db, expireKey, true)) < Date.now();
 
-  INDEXES = await getData(indexKey);
+  INDEXES = await getData(db, indexKey);
 
   if (isExpired) {
     INDEXES = [];
@@ -496,7 +505,7 @@ export async function init(config, vm) {
 
   const markComplete = async () => {
     if (len === ++count) {
-      await saveData(config.maxAge, expireKey, indexKey);
+      await saveData(db, config.maxAge, expireKey, indexKey);
     }
   };
 
