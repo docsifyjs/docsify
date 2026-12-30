@@ -158,6 +158,29 @@ test.describe('Virtual Routes - Generate Dynamic Content via Config', () => {
       await expect(titleElm).toContainText('Correct Route');
     });
 
+    test('regex alternatives match the entire path', async ({ page }) => {
+      await docsifyInit({
+        config: {
+          routes: { '/guide|/handbook': '# Virtual page' },
+        },
+        routes: {
+          'guide/new.md': '# New guide',
+          'api/handbook.md': '# API handbook',
+        },
+      });
+
+      const title = page.locator('#main h1');
+      for (const [path, heading] of [
+        ['/guide', 'Virtual page'],
+        ['/handbook', 'Virtual page'],
+        ['/guide/new', 'New guide'],
+        ['/api/handbook', 'API handbook'],
+      ]) {
+        await navigateToRoute(page, path);
+        await expect(title).toHaveText(heading);
+      }
+    });
+
     test('if there are two routes that match, the first one should be taken', async ({
       page,
     }) => {
