@@ -37,7 +37,7 @@ var errors = [],
     regLevel: new RegExp('^([\\s\\-]+)'),
     invalidLine: new RegExp('^\\-\\-\\-|^\\.\\.\\.|^\\s*#.*|^\\s*$'),
     dashesString: new RegExp('^\\s*\\"([^\\"]*)\\"\\s*$'),
-    quotesString: new RegExp("^\\s*\\'([^\\']*)\\'\\s*$"),
+    quotesString: new RegExp("^\\s*\\'((?:[^\\']|\\'\\')*)\\'\\s*$"),
     float: new RegExp('^[+-]?[0-9]+\\.[0-9]+(e[+-]?[0-9]+(\\.[0-9]+)?)?$'),
     integer: new RegExp('^[+-]?[0-9]+$'),
     array: new RegExp('\\[\\s*(.*)\\s*\\]'),
@@ -47,8 +47,11 @@ var errors = [],
     key: new RegExp('([a-z0-9_-][ a-z0-9_-]+):( .+)?', 'i'),
     item: new RegExp('^-\\s+'),
     trim: new RegExp('^\\s+|\\s+$'),
-    comment: new RegExp(
-      '([^\\\'\\"#]+([\\\'\\"][^\\\'\\"]*[\\\'\\"])*)*(#.*)?',
+    // Values that look like a date (2024-01-15, 2024-01-15T10:30:00Z, ...).
+    // Only these are passed to Date.parse(), which in V8 also accepts text
+    // such as `C# 12` or `Version 2`.
+    timestamp: new RegExp(
+      '^\\d{4}-\\d\\d?-\\d\\d?(?:(?:[Tt]|[ \\t]+)\\d\\d?:\\d\\d(?::\\d\\d(?:\\.\\d*)?)?(?:[ \\t]*(?:Z|[-+]\\d\\d?(?::?\\d\\d)?))?)?$',
     ),
   };
 
@@ -160,12 +163,13 @@ function processValue(val) {
   } else if ((m = val.match(regex['dashesString']))) {
     return m[1];
   } else if ((m = val.match(regex['quotesString']))) {
-    return m[1];
+    // In a single-quoted string, '' is an escaped single quote.
+    return m[1].replace(/''/g, "'");
   } else if ((m = val.match(regex['float']))) {
     return parseFloat(m[0]);
   } else if ((m = val.match(regex['integer']))) {
     return parseInt(m[0]);
-  } else if (!isNaN((m = Date.parse(val)))) {
+  } else if (regex['timestamp'].test(val) && !isNaN((m = Date.parse(val)))) {
     return new Date(m);
   } else if ((m = val.match(regex['single_key_value']))) {
     var res = {};
@@ -397,26 +401,47 @@ function semanticAnalysis(blocks) {
   return res;
 }
 
+/**
+ * Removes a trailing comment from a line. A '#' only starts a comment at the
+ * start of the line or after whitespace, so one inside a word (`C#`, a URL
+ * fragment) is kept. A quote only opens a quoted string at the start of a
+ * value (after whitespace, `[`, `{` or `,`), so an apostrophe inside a word
+ * (`Developer's`) does not hide a comment that follows it. Escaped quotes
+ * (`\"` in double quotes, `''` in single quotes) do not end the string.
+ */
+function stripComment(line) {
+  for (var i = 0, len = line.length; i < len; ++i) {
+    var c = line[i];
+    var prev = i > 0 ? line[i - 1] : ' ';
+
+    if ((c == '"' || c == "'") && /[\s[{,]/.test(prev)) {
+      var end = i + 1;
+      while (end < len) {
+        if (c == '"' && line[end] == '\\') {
+          end += 2;
+        } else if (line[end] != c) {
+          end += 1;
+        } else if (c == "'" && line[end + 1] == "'") {
+          end += 2;
+        } else {
+          break;
+        }
+      }
+      // Skip the quoted string; an unclosed quote is plain text.
+      if (end < len) i = end;
+    } else if (c == '#' && /\s/.test(prev)) {
+      return line.substr(0, i);
+    }
+  }
+
+  return line;
+}
+
 function preProcess(src) {
-  var m;
   var lines = src.split('\n');
 
-  var r = regex['comment'];
-
   for (var i in lines) {
-    if ((m = lines[i].match(r))) {
-      /*                var cmt = "";
-            if(typeof m[3] != "undefined")
-                lines[i] = m[1];
-            else if(typeof m[3] != "undefined")
-                lines[i] = m[3];
-            else
-                lines[i] = "";
-                */
-      if (typeof m[3] !== 'undefined') {
-        lines[i] = m[0].substr(0, m[0].length - m[3].length);
-      }
-    }
+    lines[i] = stripComment(lines[i]);
   }
 
   return lines.join('\n');
