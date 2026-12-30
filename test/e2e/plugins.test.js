@@ -235,6 +235,53 @@ test.describe('Plugins', () => {
       .toEqual(['doneEach', 'ready', 'doneEach', 'doneEach', 'doneEach']);
   });
 
+  test('hooks run when the linked heading starts with an emoji and a digit', async ({
+    page,
+  }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await docsifyInit({
+      config: {
+        plugins: [
+          function (hook) {
+            window.hookCalls = [];
+            hook.doneEach(() => window.hookCalls.push('doneEach'));
+            hook.ready(() => window.hookCalls.push('ready'));
+          },
+        ],
+      },
+      markdown: {
+        homepage: `
+          # Home
+
+          ## 🚀 3 steps
+        `,
+      },
+      routes: {
+        '/docsify-init.html': `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta charset="UTF-8" />
+            </head>
+            <body>
+              <div id="app"></div>
+            </body>
+          </html>
+        `,
+      },
+      testURL: '/docsify-init.html#/?id=-3-steps',
+    });
+
+    await expect(page.locator('#main h2')).toBeFocused();
+    expect(await page.evaluate(() => window.hookCalls)).toEqual([
+      'doneEach',
+      'ready',
+    ]);
+    expect(pageErrors).toEqual([]);
+  });
+
   test.describe('beforeEach()', () => {
     test('return value', async ({ page }) => {
       await docsifyInit({
