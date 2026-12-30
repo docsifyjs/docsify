@@ -366,16 +366,15 @@ function preparePost(post, postTitle, postContent) {
  * @returns {String} HTML
  */
 function highlight(text, regEx) {
-  const matches = text.match(regEx) || [];
+  let html = '';
+  let end = 0;
 
-  return text
-    .split(regEx)
-    .map((part, i) =>
-      i < matches.length
-        ? `${escapeHtml(part)}<mark>${escapeHtml(matches[i])}</mark>`
-        : escapeHtml(part),
-    )
-    .join('');
+  for (const match of text.matchAll(regEx)) {
+    html += `${escapeHtml(text.slice(end, match.index))}<mark>${escapeHtml(match[0])}</mark>`;
+    end = match.index + match[0].length;
+  }
+
+  return html + escapeHtml(text.slice(end));
 }
 
 /**
