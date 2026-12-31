@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { waitForFunction, waitForText } from '../helpers/wait-for.js';
 import docsifyInit from '../helpers/docsify-init.js';
 
@@ -383,6 +384,279 @@ Command | Description | Parameters
     const mainText = document.querySelector('#main').textContent;
     expect(mainText).toContain('Something');
     expect(mainText).toContain('this is include content');
+  });
+
+  test('embed nested markdown includes relative to the including file', async () => {
+    await docsifyInit({
+      markdown: {
+        homepage: `
+          # Embed Test
+
+          [a](_media/a.md ':include')
+
+          Text after includes
+        `,
+      },
+      routes: {
+        '_media/a.md': `
+          level a content
+
+          [b](parts/b.md ':include')
+        `,
+        '_media/parts/b.md': `
+          level b content
+
+          [c](c.md ':include')
+        `,
+        '_media/parts/c.md': 'level c content',
+      },
+    });
+
+    expect(await waitForText('#main', 'level c content')).toBeTruthy();
+
+    const mainText = document.querySelector('#main').textContent;
+    const order = ['level a', 'level b', 'level c', 'Text after includes'].map(
+      text => mainText.indexOf(text),
+    );
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+    expect(order[0]).toBeGreaterThan(-1);
+  });
+
+  test('embed nested markdown include inside a table cell', async () => {
+    await docsifyInit({
+      markdown: {
+        homepage: `
+          # Embed Test
+
+Command | Description
+--- | ---
+\`do-something\` | [outer](_media/outer.md ':include')
+        `,
+      },
+      routes: {
+        '_media/outer.md': `outer cell content [inner](inner.md ':include')`,
+        '_media/inner.md': 'inner cell content',
+      },
+    });
+
+    expect(
+      await waitForText('td:last-child', 'inner cell content'),
+    ).toBeTruthy();
+    expect(document.querySelector('td:last-child').textContent).toContain(
+      'outer cell content',
+    );
+  });
+
+  test('embed nested markdown include strips front matter', async () => {
+    await docsifyInit({
+      markdown: {
+        homepage: `[outer](_media/outer.md ':include')`,
+      },
+      routes: {
+        '_media/outer.md': `[inner](inner.md ':include')`,
+        '_media/inner.md': `
+          ---
+          title: Inner
+          ---
+
+          nested front matter content
+        `,
+      },
+      scriptURLs: ['/dist/plugins/front-matter.js'],
+    });
+
+    expect(
+      await waitForText('#main', 'nested front matter content'),
+    ).toBeTruthy();
+    expect(document.querySelector('#main').textContent).not.toContain(
+      'title: Inner',
+    );
+  });
+
+  test.each([
+    {
+      name: 'a self-include',
+      routes: {
+        '_media/a.md': `self content [again](a.md ':include')`,
+      },
+    },
+    {
+      name: 'an include cycle',
+      routes: {
+        '_media/a.md': `cycle a content [b](b.md ':include')`,
+        '_media/b.md': `cycle b content [a](a.md ':include')`,
+      },
+    },
+    {
+      name: 'an include cycle through ../ paths',
+      routes: {
+        '_media/a.md': `parent a content [b](sub/b.md ':include')`,
+        '_media/sub/b.md': `child b content [a](../a.md ':include')`,
+      },
+    },
+    {
+      name: 'an include cycle through ./ paths',
+      routes: {
+        '_media/a.md': `dot a content [b](./b.md ':include')`,
+        '_media/b.md': `dot b content [a](./a.md ':include')`,
+      },
+    },
+  ])('embed stops expanding $name', async ({ name, routes }) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await docsifyInit({
+      markdown: {
+        homepage: `
+          [a](_media/a.md ':include')
+
+          Text after cycle (${name})
+        `,
+      },
+      routes,
+    });
+
+    expect(await waitForText('#main', 'Text after cycle')).toBeTruthy();
+
+    const mainText = document.querySelector('#main').textContent;
+    Object.values(routes).forEach(body => {
+      const text = body.split(' [')[0];
+      expect(mainText.split(text).length - 1).toBe(1);
+    });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('circular include'),
+    );
+    warn.mockRestore();
+  });
+
+  test('embed does not expand a page that includes itself', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await docsifyInit({
+      markdown: {
+        homepage: `page self content [self](README.md ':include')`,
+      },
+    });
+
+    expect(await waitForText('#main', 'page self content')).toBeTruthy();
+    expect(
+      document.querySelector('#main').textContent.split('page self content'),
+    ).toHaveLength(2);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('circular include'),
+    );
+  });
+
+  test('embed does not expand a self-include when a heading is opened directly', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await docsifyInit({
+      testURL: `${process.env.TEST_HOST}/docsify-init.html#/self?id=alpha`,
+      routes: {
+        'self.md': `
+          # Alpha
+
+          [self](self.md ':include')
+        `,
+      },
+    });
+
+    expect(await waitForText('#main', 'Alpha')).toBeTruthy();
+    expect(document.querySelectorAll('#main h1')).toHaveLength(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('circular include'),
+    );
+  });
+
+  test.each([
+    { first: 'a', second: 'b' },
+    { first: 'b', second: 'a' },
+  ])(
+    'embed expands identical pages independently when opening $first before $second',
+    async ({ first, second }) => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // Both pages include a.md, which is only circular on a.md itself.
+      const headingCounts = { a: 1, b: 2 };
+      const content = `
+        # Alpha
+
+        [a](a.md ':include')
+      `;
+      const expectPage = async page => {
+        // Heading links carry the route, so they show which page is rendered.
+        await waitForFunction(() =>
+          document
+            .querySelector('#main h1 a')
+            ?.getAttribute('href')
+            .startsWith(`#/${page}?`),
+        );
+        expect(document.querySelectorAll('#main h1')).toHaveLength(
+          headingCounts[page],
+        );
+      };
+
+      await docsifyInit({
+        testURL: `${process.env.TEST_HOST}/docsify-init.html#/${first}`,
+        routes: { 'a.md': content, 'b.md': content },
+      });
+      await expectPage(first);
+
+      window.location.hash = `#/${second}`;
+      await expectPage(second);
+    },
+  );
+
+  test('embed allows a file to include another fragment of itself', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await docsifyInit({
+      markdown: {
+        homepage: `[one](_media/parts.md ':include :fragment=one')`,
+      },
+      routes: {
+        '_media/parts.md': `
+          ### [one]
+          fragment one content [two](parts.md ':include :fragment=two')
+          ### [one]
+
+          ### [two]
+          fragment two content
+          ### [two]
+        `,
+      },
+    });
+
+    expect(await waitForText('#main', 'fragment two content')).toBeTruthy();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('embed stops expanding includes nested more than 10 levels deep', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const routes = {};
+    for (let i = 0; i < 12; i++) {
+      routes[`_media/d${i}.md`] =
+        `depth ${i} content [next](d${i + 1}.md ':include')`;
+    }
+
+    await docsifyInit({
+      markdown: {
+        homepage: `
+          [first](_media/d0.md ':include')
+
+          Text after chain
+        `,
+      },
+      routes,
+    });
+
+    expect(await waitForText('#main', 'Text after chain')).toBeTruthy();
+
+    const mainText = document.querySelector('#main').textContent;
+    expect(mainText).toContain('depth 9 content');
+    expect(mainText).not.toContain('depth 10 content');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('at most 10 levels'),
+    );
   });
 
   test.each([

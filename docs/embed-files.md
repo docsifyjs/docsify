@@ -60,6 +60,30 @@ You will get just the content
 
 [filename](_media/example-with-yaml.md ':include')
 
+## Nested includes
+
+An embedded Markdown file can include other files too, so a page can be built from partials that are themselves built from partials.
+
+A relative path in an included file is resolved against that file's own directory, not the current page. For example, if `README.md` includes `chapters/intro.md`:
+
+```markdown
+<!-- README.md -->
+
+[intro](chapters/intro.md ':include')
+```
+
+then this include in `chapters/intro.md` loads `chapters/snippets/note.md`:
+
+```markdown
+<!-- chapters/intro.md -->
+
+[note](snippets/note.md ':include')
+```
+
+Paths can use `./` and `../`, so `chapters/intro.md` could also include `../shared/footer.md`.
+
+Includes are expanded up to 10 levels deep. If a file includes itself, the current page, or a file higher up in its own include chain, that include is not expanded again and stays a plain link, so circular includes can't loop forever. This works however the path is written: `chapters/intro.md` including `../README.md` is caught the same way as a direct self-include. Including a different `:fragment` of the same file is not circular and works as usual. Docsify logs a warning in the browser console when an include is skipped for either reason.
+
 ## Embedded code fragments
 
 Sometimes you don't want to embed a whole file. Maybe because you need just a few lines but you want to compile and test the file in CI.
