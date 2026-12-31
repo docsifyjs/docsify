@@ -359,6 +359,73 @@ function preparePost(post, postTitle, postContent) {
   return prepared;
 }
 
+// How many characters of the prepared text each original character becomes.
+const preparedLengths = new Map();
+
+/**
+ * Find which character of the original text each character of the prepared text
+ * comes from.
+ *
+ * @param {String} text Original text
+ * @param {Number} end Last index needed in the prepared text
+ * @returns {Array} Indexes in `text`
+ */
+function getOffsets(text, end) {
+  const offsets = [];
+  let index = 0;
+
+  for (const char of text) {
+    if (offsets.length > end) {
+      break;
+    }
+    let length = preparedLengths.get(char);
+    if (length === undefined) {
+      length = escapeHtml(ignoreDiacriticalMarks(char)).length;
+      preparedLengths.set(char, length);
+    }
+    for (let i = 0; i < length; i++) {
+      offsets.push(index);
+    }
+    index += char.length;
+  }
+
+  offsets.push(index);
+  return offsets;
+}
+
+/**
+ * Cut an excerpt out of a text and mark the matches in it. The matches are
+ * found in the prepared text, but the excerpt shows the original text: "café"
+ * stays "café" when the query is "cafe".
+ *
+ * @param {String} text Original text
+ * @param {String} prepared Prepared text
+ * @param {Number} start Start of the excerpt in the prepared text
+ * @param {Number} end End of the excerpt in the prepared text
+ * @param {RegExp} regEx Global pattern
+ * @returns {String} HTML
+ */
+function getExcerpt(text, prepared, start, end, regEx) {
+  const offsets = getOffsets(text, end);
+  let html = '';
+  let last = offsets[start];
+
+  for (const match of prepared.substring(start, end).matchAll(regEx)) {
+    const matchStart = start + match.index;
+    let matchEnd = matchStart + match[0].length;
+    // One character can become several, such as a Korean syllable. Take all of
+    // it when the match ends inside.
+    while (offsets[matchEnd] === offsets[matchEnd - 1]) {
+      matchEnd++;
+    }
+    html += escapeHtml(text.slice(last, offsets[matchStart]));
+    html += `<mark>${escapeHtml(text.slice(offsets[matchStart], offsets[matchEnd]))}</mark>`;
+    last = offsets[matchEnd];
+  }
+
+  return html + escapeHtml(text.slice(last, offsets[end]));
+}
+
 /**
  * @param {String} query Search query
  * @returns {Array} Array of results
@@ -419,9 +486,7 @@ export function search(query) {
 
           const matchContent =
             handlePostContent &&
-            handlePostContent
-              .substring(start, end)
-              .replace(regEx, word => /* html */ `<mark>${word}</mark>`);
+            getExcerpt(postContent, handlePostContent, start, end, regEx);
 
           resultStr += matchContent;
         }
@@ -430,13 +495,11 @@ export function search(query) {
       if (matchesScore > 0) {
         const postPageTitle = post.pageTitle && post.pageTitle.trim();
         const matchingPost = {
-          title: handlePostTitle,
+          title: escapeHtml(postTitle),
           content: postContent ? resultStr : '',
           url: postUrl,
           score: matchesScore,
-          page: postPageTitle
-            ? escapeHtml(ignoreDiacriticalMarks(postPageTitle))
-            : '',
+          page: postPageTitle ? escapeHtml(postPageTitle) : '',
         };
 
         matchingResults.push(matchingPost);
