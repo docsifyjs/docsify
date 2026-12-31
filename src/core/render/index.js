@@ -325,6 +325,10 @@ export function Render(Base) {
     }
 
     _renderSidebar(text) {
+      if (this._disposeSignal.aborted) {
+        return;
+      }
+
       const { maxLevel, subMaxLevel, loadSidebar, hideSidebar } = this.config;
       const sidebarEl = dom.getNode('aside.sidebar');
       const sidebarNavEl = dom.getNode('.sidebar-nav');
@@ -497,6 +501,10 @@ export function Render(Base) {
     }
 
     _renderNav(text) {
+      if (this._disposeSignal.aborted) {
+        return;
+      }
+
       if (!text) {
         return;
       }
@@ -567,6 +575,10 @@ export function Render(Base) {
     }
 
     _renderMain(text, opt = {}, next) {
+      if (this._disposeSignal.aborted) {
+        return;
+      }
+
       const { response } = this.route;
 
       // Note: It is possible for the response to be undefined in environments
@@ -612,6 +624,10 @@ export function Render(Base) {
     }
 
     _renderCover(text, coverOnly) {
+      if (this._disposeSignal.aborted) {
+        return;
+      }
+
       const el = dom.getNode('.cover');
       const rootElm = document.documentElement;
       const coverBg = getComputedStyle(rootElm).getPropertyValue('--cover-bg');

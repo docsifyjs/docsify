@@ -27,6 +27,19 @@ the configuration object to a new `Docsify` instance:
 </script>
 ```
 
+When the page keeps running after the Docsify content is gone, such as in a
+single-page app, call `dispose()` on the instance. It removes the event listeners
+and observers Docsify added and ignores requests that are still loading. The
+rendered HTML is left in place for you to remove. In a [plugin](write-a-plugin.md),
+call it on the `vm` argument.
+
+```js
+const docsify = new Docsify({ el: '#docs' });
+
+// Later, when the docs are no longer shown
+docsify.dispose();
+```
+
 The config can also be defined as a function, in which case the first argument is the Docsify `vm` instance. The function should return a config object. This can be useful for referencing `vm` in places like the markdown configuration:
 
 ```html

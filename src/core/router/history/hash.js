@@ -41,8 +41,11 @@ export class HashHistory extends History {
     return index === -1 ? '' : href.slice(index + 1);
   }
 
-  /** @param {(params: {source: any, focusTarget?: import('../util.js').SidebarNavigationTarget}) => void} [cb] */
-  onchange(cb = noop) {
+  /**
+   * @param {(params: {source: any, focusTarget?: import('../util.js').SidebarNavigationTarget}) => void} [cb]
+   * @param {AbortSignal} [signal]
+   */
+  onchange(cb = noop, signal = undefined) {
     // The hashchange event does not tell us if it originated from
     // a clicked link or by moving back/forward in the history;
     // therefore we set a `navigating` flag when a link is clicked
@@ -50,38 +53,46 @@ export class HashHistory extends History {
     let navigating = false;
     let navigatingFocusTarget;
 
-    on('click', e => {
-      const el = getClickedLink(e);
+    on(
+      'click',
+      e => {
+        const el = getClickedLink(e);
 
-      if (el && isCurrentContextNavigation(e, el) && !isExternal(el.href)) {
-        navigating = true;
-        navigatingFocusTarget = getSidebarNavigationTarget(el);
+        if (el && isCurrentContextNavigation(e, el) && !isExternal(el.href)) {
+          navigating = true;
+          navigatingFocusTarget = getSidebarNavigationTarget(el);
 
-        // Do not compare hash containing these classes.
-        if (el.matches('.app-name-link, .page-link')) {
+          // Do not compare hash containing these classes.
+          if (el.matches('.app-name-link, .page-link')) {
+            if (el.hash === location.hash) {
+              navigating = false;
+              navigatingFocusTarget = undefined;
+            }
+            return;
+          }
+
           if (el.hash === location.hash) {
+            cb({ focusTarget: navigatingFocusTarget, source: 'navigate' });
             navigating = false;
             navigatingFocusTarget = undefined;
           }
-          return;
         }
+      },
+      { signal },
+    );
 
-        if (el.hash === location.hash) {
-          cb({ focusTarget: navigatingFocusTarget, source: 'navigate' });
-          navigating = false;
-          navigatingFocusTarget = undefined;
-        }
-      }
-    });
+    on(
+      'hashchange',
+      () => {
+        const source = navigating ? 'navigate' : 'history';
+        const focusTarget = navigating ? navigatingFocusTarget : undefined;
 
-    on('hashchange', () => {
-      const source = navigating ? 'navigate' : 'history';
-      const focusTarget = navigating ? navigatingFocusTarget : undefined;
-
-      navigating = false;
-      navigatingFocusTarget = undefined;
-      cb({ focusTarget, source });
-    });
+        navigating = false;
+        navigatingFocusTarget = undefined;
+        cb({ focusTarget, source });
+      },
+      { signal },
+    );
   }
 
   normalize() {

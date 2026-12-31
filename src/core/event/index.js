@@ -46,6 +46,11 @@ export function Events(Base) {
       this.#initSidebar();
       this.#initSidebarToggle();
       this.#initKeyBindings();
+
+      this._disposeSignal.addEventListener('abort', () => {
+        this.#cancelAnchorScroll();
+        this.#intersectionObserver.disconnect();
+      });
     }
 
     // Sub-Initializations
@@ -71,13 +76,16 @@ export function Events(Base) {
       };
 
       // Update before paint when a scroll crosses the cover boundary.
-      dom.on('scroll', updateSticky);
+      dom.on('scroll', updateSticky, { signal: this._disposeSignal });
 
       // Also handle the cover appearing, disappearing or resizing without a scroll.
       const observer = new IntersectionObserver(updateSticky, {
         rootMargin: '-1px 0px 0px 0px',
       });
       observer.observe(coverElm);
+      this._disposeSignal.addEventListener('abort', () =>
+        observer.disconnect(),
+      );
 
       // Images and fonts can resize the cover even while it is offscreen.
       const mainElm = document.querySelector('main');
@@ -90,6 +98,9 @@ export function Events(Base) {
           dom.body.style.setProperty('--_main-top', `${mainElm.offsetTop}px`);
         });
         resizeObserver.observe(coverElm, { box: 'border-box' });
+        this._disposeSignal.addEventListener('abort', () =>
+          resizeObserver.disconnect(),
+        );
       }
     }
 
@@ -216,39 +227,43 @@ export function Events(Base) {
         });
 
         // Handle keyboard events
-        dom.on('keydown', (/** @type {KeyboardEvent} */ e) => {
-          const isTextEntry = /** @type {HTMLElement} */ (
-            document.activeElement
-          ).matches('input, select, textarea');
+        dom.on(
+          'keydown',
+          (/** @type {KeyboardEvent} */ e) => {
+            const isTextEntry = /** @type {HTMLElement} */ (
+              document.activeElement
+            ).matches('input, select, textarea');
 
-          if (isTextEntry) {
-            return;
-          }
+            if (isTextEntry) {
+              return;
+            }
 
-          const bindingConfigs = Object.values(keyBindings || []);
-          const matchingConfigs = bindingConfigs.filter(
-            (/** @type {{ bindings: string[][] }} */ { bindings }) =>
-              bindings &&
-              // bindings: [['alt', 't'], ['ctrl', 't']]
-              bindings.some((/** @type {string[]} */ keys) =>
-                // keys: ['alt', 't']
-                keys.every(
-                  // k: 'alt'
-                  k =>
-                    (modifierKeys.includes(k) &&
-                      e[/** @type {keyof KeyboardEvent} */ (k + 'Key')]) ||
-                    e.key === k || // Ex: " ", "a"
-                    e.code.toLowerCase() === k || // "space"
-                    e.code.toLowerCase() === `key${k}`, // "keya"
+            const bindingConfigs = Object.values(keyBindings || []);
+            const matchingConfigs = bindingConfigs.filter(
+              (/** @type {{ bindings: string[][] }} */ { bindings }) =>
+                bindings &&
+                // bindings: [['alt', 't'], ['ctrl', 't']]
+                bindings.some((/** @type {string[]} */ keys) =>
+                  // keys: ['alt', 't']
+                  keys.every(
+                    // k: 'alt'
+                    k =>
+                      (modifierKeys.includes(k) &&
+                        e[/** @type {keyof KeyboardEvent} */ (k + 'Key')]) ||
+                      e.key === k || // Ex: " ", "a"
+                      e.code.toLowerCase() === k || // "space"
+                      e.code.toLowerCase() === `key${k}`, // "keya"
+                  ),
                 ),
-              ),
-          );
+            );
 
-          matchingConfigs.forEach(({ callback }) => {
-            e.preventDefault();
-            callback(e);
-          });
-        });
+            matchingConfigs.forEach(({ callback }) => {
+              e.preventDefault();
+              callback(e);
+            });
+          },
+          { signal: this._disposeSignal },
+        );
       }
     }
 
@@ -265,49 +280,61 @@ export function Events(Base) {
       }
 
       // Auto-toggle on resolution change
-      window
-        ?.matchMedia?.(`(max-width: ${mobileBreakpoint})`)
-        .addEventListener('change', evt => {
+      window?.matchMedia?.(`(max-width: ${mobileBreakpoint})`).addEventListener(
+        'change',
+        evt => {
           this.#toggleSidebar(!evt.matches);
-        });
+        },
+        { signal: this._disposeSignal },
+      );
 
       // Collapse toggle
-      dom.on(sidebarElm, 'click', (/** @type {MouseEvent} */ { target }) => {
-        const groupToggle = /** @type {HTMLElement | null} */ (
-          /** @type {HTMLElement} */ (target).closest(
-            '.group-toggle[role="button"]',
-          )
-        );
+      dom.on(
+        sidebarElm,
+        'click',
+        (/** @type {MouseEvent} */ { target }) => {
+          const groupToggle = /** @type {HTMLElement | null} */ (
+            /** @type {HTMLElement} */ (target).closest(
+              '.group-toggle[role="button"]',
+            )
+          );
 
-        if (groupToggle) {
-          this.#toggleSidebarGroup(groupToggle);
-          return;
-        }
+          if (groupToggle) {
+            this.#toggleSidebarGroup(groupToggle);
+            return;
+          }
 
-        const linkElm = /** @type {HTMLElement} */ (target).closest('a');
-        const linkParent = /** @type {HTMLLIElement} */ (
-          linkElm?.closest('li')
-        );
-        const hasSubSidebar = linkParent?.querySelector('.app-sub-sidebar');
+          const linkElm = /** @type {HTMLElement} */ (target).closest('a');
+          const linkParent = /** @type {HTMLLIElement} */ (
+            linkElm?.closest('li')
+          );
+          const hasSubSidebar = linkParent?.querySelector('.app-sub-sidebar');
 
-        if (hasSubSidebar) {
-          const isCollapsed = linkParent.classList.toggle('collapse');
-          linkElm?.setAttribute('aria-expanded', String(!isCollapsed));
-        }
-      });
+          if (hasSubSidebar) {
+            const isCollapsed = linkParent.classList.toggle('collapse');
+            linkElm?.setAttribute('aria-expanded', String(!isCollapsed));
+          }
+        },
+        { signal: this._disposeSignal },
+      );
 
-      dom.on(sidebarElm, 'keydown', (/** @type {KeyboardEvent} */ event) => {
-        const groupToggle = /** @type {HTMLElement | null} */ (
-          /** @type {HTMLElement} */ (event.target).closest(
-            '.group-toggle[role="button"]',
-          )
-        );
+      dom.on(
+        sidebarElm,
+        'keydown',
+        (/** @type {KeyboardEvent} */ event) => {
+          const groupToggle = /** @type {HTMLElement | null} */ (
+            /** @type {HTMLElement} */ (event.target).closest(
+              '.group-toggle[role="button"]',
+            )
+          );
 
-        if (groupToggle && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          this.#toggleSidebarGroup(groupToggle);
-        }
-      });
+          if (groupToggle && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            this.#toggleSidebarGroup(groupToggle);
+          }
+        },
+        { signal: this._disposeSignal },
+      );
     }
 
     /**
@@ -346,19 +373,29 @@ export function Events(Base) {
       let lastContentFocusElm;
 
       // Store last focused content element (restored via #toggleSidebar)
-      dom.on(contentElm, 'focusin', (/** @type {FocusEvent} */ e) => {
-        const focusAttr = 'data-restore-focus';
+      dom.on(
+        contentElm,
+        'focusin',
+        (/** @type {FocusEvent} */ e) => {
+          const focusAttr = 'data-restore-focus';
 
-        lastContentFocusElm?.removeAttribute(focusAttr);
-        lastContentFocusElm = /** @type {HTMLElement} */ (e.target);
-        lastContentFocusElm.setAttribute(focusAttr, '');
-      });
+          lastContentFocusElm?.removeAttribute(focusAttr);
+          lastContentFocusElm = /** @type {HTMLElement} */ (e.target);
+          lastContentFocusElm.setAttribute(focusAttr, '');
+        },
+        { signal: this._disposeSignal },
+      );
 
       // Toggle sidebar
-      dom.on(toggleElm, 'click', (/** @type {MouseEvent} */ e) => {
-        e.stopPropagation();
-        this.#toggleSidebar();
-      });
+      dom.on(
+        toggleElm,
+        'click',
+        (/** @type {MouseEvent} */ e) => {
+          e.stopPropagation();
+          this.#toggleSidebar();
+        },
+        { signal: this._disposeSignal },
+      );
     }
 
     /**
@@ -373,14 +410,18 @@ export function Events(Base) {
         return;
       }
 
-      skipElm.addEventListener('click', evt => {
-        const focusElm = this.#focusContent();
+      skipElm.addEventListener(
+        'click',
+        evt => {
+          const focusElm = this.#focusContent();
 
-        evt.preventDefault();
-        focusElm?.scrollIntoView({
-          behavior: 'smooth',
-        });
-      });
+          evt.preventDefault();
+          focusElm?.scrollIntoView({
+            behavior: 'smooth',
+          });
+        },
+        { signal: this._disposeSignal },
+      );
     }
 
     // Callbacks

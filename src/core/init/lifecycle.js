@@ -13,6 +13,19 @@ export function Lifecycle(Base) {
 
     _lifecycle = /** @type {Hooks} */ ({});
 
+    #disposeController = new AbortController();
+
+    /** Aborted by `dispose()`. Pass it to anything that outlives a render. */
+    _disposeSignal = this.#disposeController.signal;
+
+    /**
+     * Stop this instance: remove its event listeners and observers, and ignore
+     * requests that are still loading. The rendered HTML is left in place.
+     */
+    dispose() {
+      this.#disposeController.abort();
+    }
+
     initLifecycle() {
       const hooks = [
         'init',

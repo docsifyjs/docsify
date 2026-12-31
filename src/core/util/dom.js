@@ -115,11 +115,12 @@ export function before(target, el) {
  * @param {any} el
  * @param {any} type
  * @param {any} [handler]
+ * @param {AddEventListenerOptions} [options]
  */
-export function on(el, type, handler) {
+export function on(el, type, handler, options) {
   isFn(type)
-    ? window.addEventListener(el, type)
-    : el.addEventListener(type, handler);
+    ? window.addEventListener(el, type, handler)
+    : el.addEventListener(type, handler, options);
 }
 
 /**

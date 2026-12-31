@@ -61,7 +61,7 @@ export function Router(Base) {
           this.onNavigate.bind(this, params.source, params.focusTarget),
         );
         lastRoute = this.route;
-      });
+      }, this._disposeSignal);
     }
   };
 }

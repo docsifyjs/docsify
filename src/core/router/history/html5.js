@@ -23,25 +23,36 @@ export class HTML5History extends History {
     return (path || '/') + window.location.search + window.location.hash;
   }
 
-  /** @param {(params: any) => void} [cb] */
-  onchange(cb = noop) {
-    on('click', e => {
-      const el = getClickedLink(e);
+  /**
+   * @param {(params: any) => void} [cb]
+   * @param {AbortSignal} [signal]
+   */
+  onchange(cb = noop, signal = undefined) {
+    on(
+      'click',
+      e => {
+        const el = getClickedLink(e);
 
-      if (el && isCurrentContextNavigation(e, el) && !isExternal(el.href)) {
-        e.preventDefault();
-        const url = el.href;
-        window.history.pushState({ key: url }, '', url);
-        cb({
-          focusTarget: getSidebarNavigationTarget(el),
-          source: 'navigate',
-        });
-      }
-    });
+        if (el && isCurrentContextNavigation(e, el) && !isExternal(el.href)) {
+          e.preventDefault();
+          const url = el.href;
+          window.history.pushState({ key: url }, '', url);
+          cb({
+            focusTarget: getSidebarNavigationTarget(el),
+            source: 'navigate',
+          });
+        }
+      },
+      { signal },
+    );
 
-    on('popstate', () => {
-      cb({ source: 'history' });
-    });
+    on(
+      'popstate',
+      () => {
+        cb({ source: 'history' });
+      },
+      { signal },
+    );
   }
 
   /**
