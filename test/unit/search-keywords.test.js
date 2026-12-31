@@ -17,13 +17,17 @@ const { genIndex, init, search } = await import(
   '../../src/plugins/search/search.js'
 );
 
-beforeAll(async () => {
-  window.marked = marked;
-  window.Docsify = { slugify };
+async function indexPage(markdown) {
   const router = { toURL: (path, { id }) => path + id };
-  const markdown = '# 安装\n\n下载\n\n# 使用\n\n安装，配置\n\n# 卸载\n\n清理';
+  records.splice(0);
   records.push(...Object.values(genIndex('/', markdown, router, 2, 'test')));
   await init({ paths: ['/'] }, {});
+}
+
+beforeEach(async () => {
+  window.marked = marked;
+  window.Docsify = { slugify };
+  await indexPage('# 安装\n\n下载\n\n# 使用\n\n安装，配置\n\n# 卸载\n\n清理');
 });
 
 test('a trailing separator does not match unrelated sections', () => {
@@ -51,4 +55,36 @@ test('heading words that start with a colon are indexed', () => {
     ['/the-id-parameter', 'The :id parameter'],
     ['/custom', 'Focus'],
   ]);
+});
+
+test('queries match the text itself, not its escaped HTML', async () => {
+  const markdown = [
+    "# Setup\n\nDon't use tabs",
+    '# Tom & Jerry\n\nSalt & pepper, "quoted"',
+    '# Code\n\n```html\n<div class="x">hi</div>\n```',
+    '# Port 39\n\nplain',
+  ].join('\n\n');
+  await indexPage(markdown);
+
+  const find = query =>
+    search(query).map(({ title, content }) => [title, content]);
+
+  // "39", "amp" and "gt;" are part of "&#39;", "&amp;" and "&gt;".
+  expect(find('39')).toEqual([['Port 39', 'plain']]);
+  expect(find('amp')).toEqual([]);
+  expect(find('gt;')).toEqual([]);
+
+  // Highlighting does not break "&quot;" apart.
+  expect(find('q')).toEqual([
+    ['Tom &amp; Jerry', ' pepper, &quot;<mark>q</mark>uoted&quot;'],
+  ]);
+
+  // Special characters can still be searched, and stay escaped.
+  expect(find('&')).toEqual([
+    ['Tom &amp; Jerry', 'Salt <mark>&amp;</mark> pepper, &quot;quoted&quot;'],
+  ]);
+  expect(find('<div')).toEqual([
+    ['Code', '<mark>&lt;div</mark> class=&quot;x&quot;&gt;hi&lt;/div&gt;'],
+  ]);
+  expect(find("DON'T")).toEqual([['Setup', '<mark>Don&#39;t</mark> use tabs']]);
 });
