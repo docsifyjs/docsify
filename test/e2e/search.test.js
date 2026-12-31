@@ -536,7 +536,7 @@ test.describe('Search Plugin Tests', () => {
             tx.objectStore('expires').put({
               key: expireKey,
               value: Date.now() + 60 * 1000,
-              version: 2,
+              version: 3,
             });
 
             tx.oncomplete = () => {
