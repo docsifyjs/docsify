@@ -370,10 +370,10 @@ test.describe('Search Plugin Tests', () => {
     await docsifyInit(docsifyInitConfig);
 
     await searchFieldElm.fill('documentacion');
-    await expect(resultsHeadingElm).toHaveText('Que es');
+    await expect(resultsHeadingElm).toHaveText('Qué es');
     await page.click('.clear-button');
     await searchFieldElm.fill('estáticos');
-    await expect(resultsHeadingElm).toHaveText('Que es');
+    await expect(resultsHeadingElm).toHaveText('Qué es');
   });
 
   test('search when there is no title', async ({ page }) => {
