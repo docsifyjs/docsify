@@ -192,7 +192,12 @@ export class Compiler {
 
     // compile sidebar from _sidebar.md
     if (typeof text === 'string') {
-      return this.compile(text);
+      // Headings in the sidebar file are not headings of the current page
+      const cacheToc = this.toc.slice();
+      html = this.compile(text);
+      this.toc = cacheToc;
+
+      return html;
     }
     // compile sidebar from content's headings toc
     for (let i = 0; i < toc.length; i++) {
@@ -260,8 +265,16 @@ export class Compiler {
       text: text,
       tokens: [{ type: 'text', raw: text, text: text }],
     };
+    const cacheToc = this.toc.slice();
     // @ts-expect-error
-    return this.renderer.heading(tokenHeading);
+    const html = this.renderer.heading(tokenHeading);
+
+    // The page is already compiled, so don't leave this heading or its slug
+    // behind for the next page.
+    this.toc = cacheToc;
+    slugify.clear();
+
+    return html;
   }
 
   /**

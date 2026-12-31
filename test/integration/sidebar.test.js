@@ -1,4 +1,5 @@
 import docsifyInit from '../helpers/docsify-init.js';
+import { waitForText } from '../helpers/wait-for.js';
 
 describe('Test sidebar render toc structure', function () {
   test('Render sidebar with loadSidebar=true and the _sidebar.md file', async () => {
@@ -141,5 +142,90 @@ describe('Test sidebar render toc structure', function () {
     expect(sidebarText).toContain('Section Title');
     expect(sidebarText).not.toContain('Quoted Title');
     expect(sidebarText).not.toContain('Quoted Title Without Space');
+  });
+
+  test('Sub-sidebar only lists the headings of the page, not those of _sidebar.md', async () => {
+    await docsifyInit({
+      config: {
+        loadSidebar: true,
+        subMaxLevel: 3,
+      },
+      markdown: {
+        homepage: `
+          # Home
+
+          ## Install
+        `,
+        sidebar: `
+          ## Guides
+
+          - [Home](/)
+
+          ## Reference
+
+          - [API](api)
+        `,
+      },
+      waitForSelector: '.app-sub-sidebar',
+    });
+
+    const sidebarElm = document.querySelector('.sidebar-nav');
+    const headings = [...sidebarElm.querySelectorAll('h2')];
+    const sectionLinks = [...sidebarElm.querySelectorAll('.section-link')];
+
+    expect(headings.map(elm => elm.textContent)).toEqual([
+      'Guides',
+      'Reference',
+    ]);
+    expect(sectionLinks.map(elm => elm.textContent)).toEqual(['Install']);
+  });
+
+  test('Header added by autoHeader does not affect the next page', async () => {
+    // JSDOM does not implement innerText, which autoHeader reads
+    Object.defineProperty(window.HTMLElement.prototype, 'innerText', {
+      configurable: true,
+      get() {
+        return this.textContent;
+      },
+    });
+
+    try {
+      await docsifyInit({
+        config: {
+          autoHeader: true,
+          loadSidebar: true,
+          subMaxLevel: 3,
+        },
+        markdown: {
+          homepage: 'No title here',
+          sidebar: `
+            - [Install](/)
+            - [Guide](guide)
+          `,
+        },
+        routes: {
+          'guide.md': `
+            # Guide
+
+            ## Install
+
+            Guide content
+          `,
+        },
+        waitForSelector: '#main > h1',
+      });
+
+      expect(document.querySelector('#main > h1').textContent).toBe('Install');
+
+      window.location.hash = '#/guide';
+      await waitForText('#main', 'Guide content');
+
+      const sectionLinks = [...document.querySelectorAll('.section-link')];
+
+      expect(document.querySelector('#main > h2').id).toBe('install');
+      expect(sectionLinks.map(elm => elm.textContent)).toEqual(['Install']);
+    } finally {
+      delete window.HTMLElement.prototype.innerText;
+    }
   });
 });
