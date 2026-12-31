@@ -955,24 +955,24 @@ window.$docsify = {
   routes: {
     // accepts everything other than dogs (synchronous)
     '/pets/(.+)'(route, matched) {
-      if (matched[0] === 'dogs') {
+      if (matched[1] === 'dogs') {
         return null;
       } else {
         return 'I like all pets but dogs';
       }
-    }
+    },
 
     // accepts everything other than cats (asynchronous)
     '/pets/(.*)'(route, matched, next) {
-      if (matched[0] === 'cats') {
+      if (matched[1] === 'cats') {
         next();
       } else {
         // Async task(s)...
         next('I like all pets but cats');
       }
-    }
-  }
-}
+    },
+  },
+};
 ```
 
 Finally, if you have a specific path that has a real markdown file (and therefore should not be matched by your route), you can opt it out by returning an explicit `false` value:
@@ -983,15 +983,15 @@ window.$docsify = {
     // if you look up /pets/cats, docsify will skip all routes and look for "pets/cats.md"
     '/pets/cats'(route, matched) {
       return false;
-    }
+    },
 
     // but any other pet should generate dynamic content right here
     '/pets/(.+)'(route, matched) {
-      const pet = matched[0];
+      const pet = matched[1];
       return `your pet is ${pet} (but not a cat)`;
-    }
-  }
-}
+    },
+  },
+};
 ```
 
 ## skipLink
