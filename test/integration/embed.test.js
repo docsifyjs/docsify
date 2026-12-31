@@ -361,6 +361,29 @@ Command | Description | Parameters
     },
   );
 
+  test.each([
+    ['a file without an extension', '_media/Dockerfile', 'markup'],
+    ['a URL with a query string', '_media/example.js?raw=true', 'js'],
+  ])('embed code language for %s', async (_, url, lang) => {
+    await docsifyInit({
+      markdown: {
+        homepage: `
+          # Embed Test
+
+          [filename](${url} ':include')
+        `,
+      },
+      routes: {
+        [url]: 'FROM node',
+      },
+    });
+
+    expect(await waitForText('#main', 'FROM node')).toBeTruthy();
+
+    const preElm = document.querySelector('#main pre');
+    expect(preElm.getAttribute('data-lang')).toBe(lang);
+  });
+
   test('embed file table cell', async () => {
     await docsifyInit({
       markdown: {

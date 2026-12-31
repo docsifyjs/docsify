@@ -1,4 +1,5 @@
 import { escapeHtml } from '../utils';
+import { removeParams } from '../../router/util.js';
 
 export const compileMedia = {
   markdown(url) {
@@ -29,9 +30,9 @@ export const compileMedia = {
     };
   },
   code(url, title) {
-    let lang = url.match(/\.(\w+)$/);
+    const extension = removeParams(url).match(/\.(\w+)$/)?.[1];
 
-    lang = title || (lang && lang[1]);
+    let lang = title || extension || 'markup';
     if (lang === 'md') {
       lang = 'markdown';
     }

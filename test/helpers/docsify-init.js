@@ -192,7 +192,7 @@ async function docsifyInit(options = {}) {
         return res
           .status(response.status)
           .body(settings.routes[urlGlob])
-          .header('Content-Type', contentType);
+          .header('Content-Type', response.contentType);
       });
     } else {
       await page.route(urlGlob, route => route.fulfill(response));
