@@ -37,6 +37,7 @@ export function corner(data, cornerExternalLinkTarget) {
  */
 export function main(config) {
   const { hideSidebar, name, sidebarPosition } = config;
+  const showSidebar = !isMobile() && !config.collapseSidebar;
   const sidebarPositionClass =
     sidebarPosition === 'right' ? ' sidebar-right' : '';
   // const name = config.name ? config.name : '';
@@ -45,11 +46,11 @@ export function main(config) {
     ? ''
     : `
     <button class="sidebar-toggle${sidebarPositionClass}" tabindex="-1" title="Press \\ to toggle">
-      <div class="sidebar-toggle-button" tabindex="0" aria-label="Hide primary navigation" aria-keyshortcuts="Use shortcut key \\" aria-controls="__sidebar" role="button">
+      <div class="sidebar-toggle-button" tabindex="0" aria-expanded="${showSidebar}" aria-label="${showSidebar ? 'Hide' : 'Show'} primary navigation" aria-keyshortcuts="Use shortcut key \\" aria-controls="__sidebar" role="button">
         <span></span><span></span><span></span>
       </div>
     </button>
-    <aside id="__sidebar" class="sidebar${sidebarPositionClass}${!isMobile() ? ' show' : ''}" tabindex="-1" role="none">
+    <aside id="__sidebar" class="sidebar${sidebarPositionClass}${showSidebar ? ' show' : ''}" tabindex="-1" role="none">
       ${
         config.name
           ? /* html */ `

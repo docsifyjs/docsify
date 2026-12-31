@@ -124,6 +124,22 @@ window.$docsify = {
 
 Determines if Docsify should handle uncaught _synchronous_ plugin errors automatically. This can prevent plugin errors from affecting docsify's ability to properly render live site content.
 
+## collapseSidebar
+
+- Type : `Boolean`
+- Default: `false`
+
+Start with the sidebar closed on desktop. Unlike [hideSidebar](#hidesidebar),
+this keeps the menu button available so readers can open the sidebar. On mobile,
+the sidebar already starts closed. Resizing across the mobile breakpoint still
+opens or closes the sidebar as usual.
+
+```js
+window.$docsify = {
+  collapseSidebar: true,
+};
+```
+
 ## collapseSidebarGroups
 
 - Type: `Boolean`
