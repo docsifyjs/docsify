@@ -37,6 +37,25 @@ export function Fetch(Base) {
     /** @type {any} */
     #last;
 
+    #isReady = false;
+
+    /**
+     * Incremented by every `$fetch()`. Async work started for a page checks it
+     * so a slow load of an earlier page can't render over a newer one.
+     */
+    _fetchId = 0;
+
+    /**
+     * Wraps a callback so it is skipped if another page load has started since
+     * the wrapper was created.
+     * @param {Function} fn
+     */
+    #latest = fn => {
+      const id = this._fetchId;
+      return (/** @type {any[]} */ ...args) =>
+        id === this._fetchId ? fn(...args) : undefined;
+    };
+
     #abort = () => this.#last && this.#last.abort && this.#last.abort();
 
     /**
@@ -97,6 +116,7 @@ export function Fetch(Base) {
           this._renderSidebar(result);
           cb();
         };
+        const renderLatestSidebar = this.#latest(renderSidebar);
 
         if (!loadSidebar) {
           // Although, we don't load sidebar from sidebar file, we still need call the render to auto generate sidebar from headings toc
@@ -105,7 +125,14 @@ export function Fetch(Base) {
         }
 
         // Load sidebar from the sidebar file
-        this.#loadNested(path, qs, loadSidebar, renderSidebar, this, true);
+        this.#loadNested(
+          path,
+          qs,
+          loadSidebar,
+          renderLatestSidebar,
+          this,
+          true,
+        );
       };
     }
 
@@ -135,37 +162,39 @@ export function Fetch(Base) {
          * @param {any} [opt]
          * @param {any} [response]
          */
-        const contentFetched = (text, opt, response) => {
+        const contentFetched = this.#latest((text, opt, response) => {
           this.route.response = response;
           this._renderMain(
             text,
             opt,
             this._loadSideAndNav(path, qs, loadSidebar, cb),
           );
-        };
+        });
 
         // and a handler that is called if content failed to fetch
         /**
          * @param {any} _error
          * @param {any} [response]
          */
-        const contentFailedToFetch = (_error, response) => {
+        const contentFailedToFetch = this.#latest((_error, response) => {
           this.route.response = response;
           this._fetchFallbackPage(path, qs, cb) || this._fetch404(file, qs, cb);
-        };
+        });
 
         // attempt to fetch content from a virtual route, and fallback to fetching the actual file
         if (!this.isRemoteUrl) {
-          this.matchVirtualRoute(path).then((/** @type {any} */ contents) => {
-            if (typeof contents === 'string') {
-              contentFetched(contents);
-            } else {
-              this.#request(file + qs, requestHeaders).then(
-                contentFetched,
-                contentFailedToFetch,
-              );
-            }
-          });
+          this.matchVirtualRoute(path).then(
+            this.#latest((/** @type {any} */ contents) => {
+              if (typeof contents === 'string') {
+                contentFetched(contents);
+              } else {
+                this.#request(file + qs, requestHeaders).then(
+                  contentFetched,
+                  contentFailedToFetch,
+                );
+              }
+            }),
+          );
         } else {
           // if the requested url is not local, just fetch the file
           this.#request(file + qs, requestHeaders).then(
@@ -180,7 +209,7 @@ export function Fetch(Base) {
             path,
             qs,
             loadNavbar,
-            (/** @type {string} */ text) => this._renderNav(text),
+            this.#latest((/** @type {string} */ text) => this._renderNav(text)),
             this,
             true,
           );
@@ -211,7 +240,7 @@ export function Fetch(Base) {
           path = this.router.getFile(root + path);
           this.coverIsHTML = /\.html$/g.test(path);
           get(path + stringifyQuery(query, ['id']), false, requestHeaders).then(
-            text => this._renderCover(text, coverOnly),
+            this.#latest(text => this._renderCover(text, coverOnly)),
           );
         } else {
           this._renderCover(null, coverOnly);
@@ -222,9 +251,16 @@ export function Fetch(Base) {
     }
 
     $fetch(cb = noop, onNavigate = this.onNavigate.bind(this)) {
+      this._fetchId++;
+
       const done = () => {
         this.callHook('doneEach');
         cb();
+
+        if (!this.#isReady) {
+          this.#isReady = true;
+          this.callHook('ready');
+        }
       };
 
       const onlyCover = this._fetchCover();
@@ -272,14 +308,15 @@ export function Fetch(Base) {
          * @param {any} text
          * @param {any} [opt]
          */
-        (text, opt) =>
+        this.#latest((text, opt) =>
           this._renderMain(
             text,
             opt,
             this._loadSideAndNav(path, qs, loadSidebar, cb),
           ),
+        ),
         /** @param {any} _error */
-        _error => this._fetch404(path, qs, cb),
+        this.#latest(_error => this._fetch404(path, qs, cb)),
       );
 
       return true;
@@ -304,9 +341,11 @@ export function Fetch(Base) {
            * @param {any} text
            * @param {any} [opt]
            */
-          (text, opt) => this._renderMain(text, opt, fnLoadSideAndNav),
+          this.#latest((text, opt) =>
+            this._renderMain(text, opt, fnLoadSideAndNav),
+          ),
           /** @param {any} _error */
-          _error => this._renderMain(null, {}, fnLoadSideAndNav),
+          this.#latest(_error => this._renderMain(null, {}, fnLoadSideAndNav)),
         );
         return true;
       }
@@ -316,7 +355,7 @@ export function Fetch(Base) {
     }
 
     initFetch() {
-      this.$fetch(() => this.callHook('ready'));
+      this.$fetch();
     }
   };
 }
