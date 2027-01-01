@@ -142,4 +142,42 @@ describe('Test sidebar render toc structure', function () {
     expect(sidebarText).not.toContain('Quoted Title');
     expect(sidebarText).not.toContain('Quoted Title Without Space');
   });
+
+  test('Render sidebar preserves abbreviation markup in headings while stripping nested links', async () => {
+    await docsifyInit({
+      config: {
+        loadSidebar: false,
+      },
+      markdown: {
+        homepage: `
+        # <abbr title="Application Programming Interface">API</abbr>
+        ## [<abbr title="HyperText Markup Language">HTML</abbr>](https://example.com)
+        `,
+      },
+      waitForSelector: '.sidebar-nav > ul',
+    });
+
+    const mainAbbr = document.querySelector('#main h1 abbr');
+    expect(mainAbbr).not.toBeNull();
+    expect(mainAbbr.getAttribute('title')).toBe(
+      'Application Programming Interface',
+    );
+    expect(mainAbbr.textContent).toBe('API');
+
+    const sidebarLinks = document.querySelectorAll('.sidebar-nav a');
+    expect(sidebarLinks).toHaveLength(2);
+
+    const apiAbbr = sidebarLinks[0].querySelector('abbr');
+    expect(apiAbbr).not.toBeNull();
+    expect(apiAbbr.getAttribute('title')).toBe(
+      'Application Programming Interface',
+    );
+    expect(apiAbbr.textContent).toBe('API');
+
+    const htmlAbbr = sidebarLinks[1].querySelector('abbr');
+    expect(htmlAbbr).not.toBeNull();
+    expect(htmlAbbr.getAttribute('title')).toBe('HyperText Markup Language');
+    expect(htmlAbbr.textContent).toBe('HTML');
+    expect(sidebarLinks[1].querySelector('a')).toBeNull();
+  });
 });
