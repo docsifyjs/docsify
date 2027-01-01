@@ -59,20 +59,41 @@ const install = function (hook, vm) {
     if (keyBindings.constructor === Object) {
       keyBindings.focusSearch = {
         bindings: CONFIG.keyBindings,
-        callback(e) {
+        async callback() {
           const sidebarElm = document.querySelector('.sidebar');
-          const sidebarToggleElm = /** @type {HTMLElement} */ (
-            document.querySelector('.sidebar-toggle')
-          );
-          const searchElm = /** @type {HTMLInputElement | null} */ (
+
+          const searchElm = /** @type {HTMLInputElement | null | undefined} */ (
             sidebarElm?.querySelector('input[type="search"]')
           );
-          const isSidebarHidden =
-            (sidebarElm?.getBoundingClientRect().x ?? 0) < 0;
 
-          isSidebarHidden && sidebarToggleElm?.click();
+          if (!sidebarElm || !searchElm) {
+            return;
+          }
 
-          setTimeout(() => searchElm?.focus(), isSidebarHidden ? 250 : 0);
+          if (!sidebarElm.classList.contains('show')) {
+            const sidebarToggleElm = /** @type {HTMLButtonElement | null} */ (
+              document.querySelector('button.sidebar-toggle')
+            );
+
+            sidebarToggleElm?.click();
+          }
+
+          const focusedElm = document.activeElement;
+
+          // Wait for the sidebar's transitions before focusing its search field.
+          await Promise.allSettled(
+            sidebarElm
+              .getAnimations()
+              .filter(animation => animation instanceof CSSTransition)
+              .map(transition => transition.finished),
+          );
+
+          if (
+            sidebarElm.classList.contains('show') &&
+            document.activeElement === focusedElm
+          ) {
+            searchElm.focus();
+          }
         },
       };
     }

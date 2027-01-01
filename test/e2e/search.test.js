@@ -634,6 +634,107 @@ test.describe('Search Plugin Tests', () => {
     await expect(searchFieldElm).toBeFocused();
   });
 
+  const closeSidebar = page => page.locator('.sidebar-toggle-button').click();
+
+  for (const {
+    name,
+    width,
+    config,
+    prepareSidebar = () => {},
+    initialVisibility = 'hidden',
+    reducedMotion = 'no-preference',
+  } of [
+    {
+      name: 'collapsed right sidebar on mobile',
+      width: 390,
+      config: { sidebarPosition: 'right' },
+      reducedMotion: 'reduce',
+    },
+    {
+      name: 'collapsed right sidebar on desktop',
+      width: 1280,
+      config: { sidebarPosition: 'right' },
+      prepareSidebar: closeSidebar,
+    },
+    {
+      name: 'collapsed default sidebar on desktop',
+      width: 1280,
+      prepareSidebar: closeSidebar,
+    },
+    {
+      name: 'open right sidebar on desktop',
+      width: 1280,
+      config: { sidebarPosition: 'right' },
+      initialVisibility: 'visible',
+    },
+  ]) {
+    test(`focusSearch works with the ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ reducedMotion });
+      await docsifyInit({
+        config: { ...config, search: { paths: ['/'] } },
+        markdown: { homepage: '# Search fixture\n\nrosemary' },
+        scriptURLs: ['/dist/plugins/search.js'],
+        styleURLs: ['/dist/themes/core.css'],
+      });
+
+      const sidebar = page.locator('.sidebar');
+      const searchField = sidebar.locator('input[type="search"]');
+
+      await prepareSidebar(page);
+      await expect(sidebar).toHaveCSS('visibility', initialVisibility);
+      await expect(searchField).not.toBeFocused();
+      await page.keyboard.press('/');
+      await expect(searchField).toBeInViewport();
+      await expect(searchField).toBeFocused();
+      await page.keyboard.type('rosemary');
+      await expect(page.locator('.results-panel .title')).toHaveText(
+        'Search fixture',
+      );
+    });
+  }
+
+  test('focusSearch respects focus moved while the sidebar opens', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await docsifyInit({
+      config: { sidebarPosition: 'right' },
+      markdown: {
+        homepage: '# Search fixture\n\n<button>Continue reading</button>',
+      },
+      scriptURLs: ['/dist/plugins/search.js'],
+      styleURLs: ['/dist/themes/core.css'],
+      style: ':root { --duration-medium: 900ms; }',
+    });
+
+    const sidebar = page.locator('.sidebar');
+    const contentButton = page.getByRole('button', {
+      name: 'Continue reading',
+    });
+    await page.locator('.sidebar-toggle-button').click();
+    await expect(sidebar).toBeHidden();
+    await page.keyboard.press('Backslash');
+
+    const animationCount = await sidebar.evaluate(element => {
+      const animations = element.getAnimations();
+      animations.forEach(animation => animation.pause());
+      return animations.length;
+    });
+    expect(animationCount).toBeGreaterThan(0);
+
+    await page.keyboard.press('/');
+    await contentButton.focus();
+    await sidebar.evaluate(async element => {
+      const animations = element.getAnimations();
+      animations.forEach(animation => animation.finish());
+      await Promise.allSettled(animations.map(animation => animation.finished));
+    });
+
+    await expect(contentButton).toBeFocused();
+  });
+
   test('handles custom focusSearch binding', async ({ page }) => {
     const docsifyInitConfig = {
       config: {
