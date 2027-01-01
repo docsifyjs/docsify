@@ -10,3 +10,15 @@ describe('search markdown to text', () => {
     expect(markdownToTxt(markdown)).toBe(expected);
   });
 });
+
+describe('search callout markers', () => {
+  test.each([
+    ['The closing token is `?>` or `!>`', 'The closing token is ?> or !>'],
+    ['`?>` starts an example', '?> starts an example'],
+    ['Plain !> text', 'Plain !> text'],
+    ['!> Important', 'Important'],
+    ['?> **Tip** with `!>`', 'Tip with !>'],
+  ])('indexes %s', (markdown, expected) => {
+    expect(markdownToTxt(markdown)).toBe(expected);
+  });
+});
