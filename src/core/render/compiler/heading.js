@@ -3,6 +3,7 @@ import {
   removeAtag,
   getAndRemoveDocsifyIgnoreConfig,
 } from '../utils.js';
+import { emojify } from '../emojify.js';
 import { slugify } from '../slugify.js';
 import { stripUrlExceptId } from '../../router/util.js';
 
@@ -16,7 +17,10 @@ export const headingCompiler = ({ renderer, router, compiler }) =>
       getAndRemoveDocsifyIgnoreConfig(str);
     str = content.trim();
 
-    nextToc.title = removeAtag(str);
+    // The sidebar is built from the toc and not compiled again
+    const { noEmoji, nativeEmoji } = compiler.config;
+    const title = removeAtag(str);
+    nextToc.title = noEmoji ? title : emojify(title, nativeEmoji);
     nextToc.ignoreAllSubs = ignoreAllSubs;
     nextToc.ignoreSubHeading = ignoreSubHeading;
     const slug = slugify(id || text);
