@@ -216,4 +216,52 @@ describe('Emoji', function () {
 
     expect(mainElm.innerHTML).toMatchSnapshot();
   });
+
+  describe('headings in the sidebar', () => {
+    const homepage = '# :rocket: Start\n\n## :tada: News\n\n## Use `:tada:`\n';
+    const getLinks = () =>
+      [...document.querySelectorAll('.sidebar-nav .section-link')].map(
+        elm => elm.innerHTML,
+      );
+
+    test.each([
+      ['without a sidebar file', {}, 0],
+      ['below the active page link', { sidebar: '- [Home](/)' }, 1],
+    ])('Renders emoji %s', async (_, markdown, skipped) => {
+      await docsifyInit({
+        config: { nativeEmoji: true, subMaxLevel: 2 },
+        markdown: { homepage, ...markdown },
+        waitForSelector: '.section-link',
+      });
+
+      expect(getLinks()).toEqual(
+        [
+          '<span class="emoji">🚀︎</span> Start',
+          '<span class="emoji">🎉︎</span> News',
+          'Use <code>:tada:</code>',
+        ].slice(skipped),
+      );
+    });
+
+    test('Renders emoji as images', async () => {
+      await docsifyInit({
+        markdown: { homepage },
+        waitForSelector: '.section-link',
+      });
+
+      expect(getLinks()[1]).toMatch(
+        /^<img src="[^"]+1f389\.png[^"]*" alt="tada" class="emoji" loading="lazy"> News$/,
+      );
+    });
+
+    test('Renders emoji shorthand as text (noEmoji:true)', async () => {
+      await docsifyInit({
+        config: { noEmoji: true },
+        markdown: { homepage },
+        waitForSelector: '.section-link',
+      });
+
+      expect(getLinks()[1]).toBe(':tada: News');
+    });
+  });
 });
