@@ -7,7 +7,7 @@ import {
   isAbsolutePath,
 } from '../router/util.js';
 import { isMobile } from '../util/env.js';
-import { isExternal, isPrimitive } from '../util/core.js';
+import { isExternal, isPrimitive, noop } from '../util/core.js';
 import { Compiler } from './compiler.js';
 import * as tpl from './tpl.js';
 import { prerenderEmbed } from './embed.js';
@@ -324,7 +324,11 @@ export function Render(Base) {
       }
     }
 
-    _renderSidebar(text) {
+    /**
+     * @param {string | null} text
+     * @param {Function} [next]
+     */
+    _renderSidebar(text, next = noop) {
       const { maxLevel, subMaxLevel, loadSidebar, hideSidebar } = this.config;
       const sidebarEl = dom.getNode('aside.sidebar');
       const sidebarNavEl = dom.getNode('.sidebar-nav');
@@ -333,11 +337,14 @@ export function Render(Base) {
       if (hideSidebar) {
         sidebarEl?.remove();
         sidebarToggleEl?.remove();
+        next();
 
         return null;
       }
 
-      if (!this.compiler) {
+      const compiler = /** @type {Compiler} */ (this.compiler);
+
+      if (!compiler) {
         throw new Error('Compiler is not initialized');
       }
 
@@ -353,45 +360,65 @@ export function Render(Base) {
           ]),
       );
 
-      dom.setHTML('.sidebar-nav', this.compiler.sidebar(text, maxLevel));
-      this.#normalizeSidebarPageLinks(sidebarNavEl);
+      /**
+       * @param {string} html
+       */
+      const renderSidebarHtml = html => {
+        dom.setHTML('.sidebar-nav', html);
+        this.#normalizeSidebarPageLinks(sidebarNavEl);
 
-      sidebarToggleEl.setAttribute('aria-expanded', String(!isMobile()));
+        sidebarToggleEl.setAttribute('aria-expanded', String(!isMobile()));
 
-      const activeEl = /** @type {HTMLElement | null} */ (
-        findLinkByHref(sidebarNavEl, this.router.toURL(this.route.path), 'a')
-      );
-
-      this.#addTextAsTitleAttribute('.sidebar-nav a');
-
-      if (loadSidebar && activeEl) {
-        const activeItem = activeEl.closest('li');
-
-        activeItem?.insertAdjacentHTML(
-          'beforeend',
-          this.compiler.subSidebar(subMaxLevel) || '',
+        const activeEl = /** @type {HTMLElement | null} */ (
+          findLinkByHref(sidebarNavEl, this.router.toURL(this.route.path), 'a')
         );
 
-        if (activeItem?.querySelector(':scope > .app-sub-sidebar')) {
-          activeEl.setAttribute('aria-expanded', 'true');
+        this.#addTextAsTitleAttribute('.sidebar-nav a');
+
+        if (loadSidebar && activeEl) {
+          const activeItem = activeEl.closest('li');
+
+          activeItem?.insertAdjacentHTML(
+            'beforeend',
+            compiler.subSidebar(subMaxLevel) || '',
+          );
+
+          if (activeItem?.querySelector(':scope > .app-sub-sidebar')) {
+            activeEl.setAttribute('aria-expanded', 'true');
+          }
+        } else {
+          compiler.resetToc();
         }
+
+        // Bind event
+        this._bindEventOnRendered(activeEl);
+
+        // Mark page links and groups
+        const pageLinks = dom.findAll(
+          sidebarNavEl,
+          'li > a:not(.section-link, [target="_blank"])',
+        );
+        pageLinks.forEach(elm => {
+          elm.classList.add('page-link');
+        });
+
+        this.#markSidebarGroups(sidebarNavEl, sidebarGroupStates);
+        next();
+      };
+
+      if (typeof text === 'string') {
+        // Sidebar markdown file: run beforeEach / afterEach hooks
+        this.callHook('beforeEach', text, result => {
+          const html = compiler.sidebar(result, maxLevel);
+
+          this.callHook('afterEach', html, hookData => {
+            renderSidebarHtml(hookData);
+          });
+        });
       } else {
-        this.compiler.resetToc();
+        // Sidebar generated from the page headings TOC has no markdown source
+        renderSidebarHtml(compiler.sidebar(text, maxLevel));
       }
-
-      // Bind event
-      this._bindEventOnRendered(activeEl);
-
-      // Mark page links and groups
-      const pageLinks = dom.findAll(
-        sidebarNavEl,
-        'li > a:not(.section-link, [target="_blank"])',
-      );
-      pageLinks.forEach(elm => {
-        elm.classList.add('page-link');
-      });
-
-      this.#markSidebarGroups(sidebarNavEl, sidebarGroupStates);
     }
 
     /**
@@ -501,23 +528,27 @@ export function Render(Base) {
         return;
       }
 
-      const html = /** @type {Compiler} */ (this.compiler).compile(text);
+      this.callHook('beforeEach', text, result => {
+        const html = /** @type {Compiler} */ (this.compiler).compile(result);
 
-      ['.app-nav', '.app-nav-merged'].forEach(selector => {
-        dom.setHTML(selector, html);
-        if (this.config.navbarPreservePath) {
-          this.#appendNavbarPath(selector);
-        }
-        this.#addTextAsTitleAttribute(`${selector} a`);
+        this.callHook('afterEach', html, hookData => {
+          ['.app-nav', '.app-nav-merged'].forEach(selector => {
+            dom.setHTML(selector, hookData);
+            if (this.config.navbarPreservePath) {
+              this.#appendNavbarPath(selector);
+            }
+            this.#addTextAsTitleAttribute(`${selector} a`);
+          });
+
+          const mergedNav = dom.find('.app-nav-merged');
+          if (mergedNav) {
+            this.#markSidebarGroups(mergedNav);
+          }
+
+          // The navbar can finish loading after the sidebar has rendered.
+          this._markAppNavActiveElm();
+        });
       });
-
-      const mergedNav = dom.find('.app-nav-merged');
-      if (mergedNav) {
-        this.#markSidebarGroups(mergedNav);
-      }
-
-      // The navbar can finish loading after the sidebar has rendered.
-      this._markAppNavActiveElm();
     }
 
     #appendNavbarPath(selector) {
@@ -625,94 +656,98 @@ export function Render(Base) {
 
       el.classList.add('show');
 
-      let html = this.coverIsHTML
-        ? text
-        : /** @type {Compiler} */ (this.compiler).cover(text);
+      this.callHook('beforeEach', text, result => {
+        let html = this.coverIsHTML
+          ? text
+          : /** @type {Compiler} */ (this.compiler).cover(result);
 
-      if (!coverBg) {
-        const mdBgMatch = html
-          .trim()
-          .match(
-            '<p><img.*?data-origin="(.*?)".*?alt="(.*?)"[^>]*?>([^<]*?)</p>$',
-          );
+        if (!coverBg) {
+          const mdBgMatch = html
+            .trim()
+            .match(
+              '<p><img.*?data-origin="(.*?)".*?alt="(.*?)"[^>]*?>([^<]*?)</p>$',
+            );
 
-        let mdCoverBg;
+          let mdCoverBg;
 
-        if (mdBgMatch) {
-          const [bgMatch, bgValue, bgType] = mdBgMatch;
+          if (mdBgMatch) {
+            const [bgMatch, bgValue, bgType] = mdBgMatch;
 
-          // Color
-          if (bgType === 'color') {
-            mdCoverBg = bgValue;
+            // Color
+            if (bgType === 'color') {
+              mdCoverBg = bgValue;
+            }
+            // Image
+            else {
+              const path = !isAbsolutePath(bgValue)
+                ? getPath(this.router.getBasePath(), bgValue)
+                : bgValue;
+
+              mdCoverBg = `center center / cover url(${path})`;
+            }
+
+            html = html.replace(bgMatch, '');
           }
-          // Image
+          // Gradient background
           else {
-            const path = !isAbsolutePath(bgValue)
-              ? getPath(this.router.getBasePath(), bgValue)
-              : bgValue;
+            const degrees = Math.round((Math.random() * 120) / 2);
 
-            mdCoverBg = `center center / cover url(${path})`;
+            let hue1 = Math.round(Math.random() * 360);
+            let hue2 = Math.round(Math.random() * 360);
+
+            // Ensure hue1 and hue2 are at least 50 degrees apart
+            if (Math.abs(hue1 - hue2) < 50) {
+              const hueShift = Math.round(Math.random() * 25) + 25;
+
+              hue1 = Math.max(hue1, hue2) + hueShift;
+              hue2 = Math.min(hue1, hue2) - hueShift;
+            }
+
+            // OKLCH color
+            if (window?.CSS?.supports('color', 'oklch(0 0 0 / 1%)')) {
+              const l = 90; // Lightness
+              const c = 20; // Chroma
+
+              // prettier-ignore
+              mdCoverBg = `linear-gradient(
+                ${degrees}deg,
+                oklch(${l}% ${c}% ${hue1}) 0%,
+                oklch(${l}% ${c}% ${hue2}) 100%
+              )`.replace(/\s+/g, ' ');
+            }
+            // HSL color (Legacy)
+            else {
+              const s = 100; // Saturation
+              const l = 85; // Lightness
+              const o = 100; // Opacity
+
+              // prettier-ignore
+              mdCoverBg = `linear-gradient(
+                ${degrees}deg,
+                hsl(${hue1} ${s}% ${l}% / ${o}%) 0%,
+                hsl(${hue2} ${s}% ${l}% / ${o}%) 100%
+              )`.replace(/\s+/g, ' ');
+            }
           }
 
-          html = html.replace(bgMatch, '');
-        }
-        // Gradient background
-        else {
-          const degrees = Math.round((Math.random() * 120) / 2);
-
-          let hue1 = Math.round(Math.random() * 360);
-          let hue2 = Math.round(Math.random() * 360);
-
-          // Ensure hue1 and hue2 are at least 50 degrees apart
-          if (Math.abs(hue1 - hue2) < 50) {
-            const hueShift = Math.round(Math.random() * 25) + 25;
-
-            hue1 = Math.max(hue1, hue2) + hueShift;
-            hue2 = Math.min(hue1, hue2) - hueShift;
-          }
-
-          // OKLCH color
-          if (window?.CSS?.supports('color', 'oklch(0 0 0 / 1%)')) {
-            const l = 90; // Lightness
-            const c = 20; // Chroma
-
-            // prettier-ignore
-            mdCoverBg = `linear-gradient(
-              ${degrees}deg,
-              oklch(${l}% ${c}% ${hue1}) 0%,
-              oklch(${l}% ${c}% ${hue2}) 100%
-            )`.replace(/\s+/g, ' ');
-          }
-          // HSL color (Legacy)
-          else {
-            const s = 100; // Saturation
-            const l = 85; // Lightness
-            const o = 100; // Opacity
-
-            // prettier-ignore
-            mdCoverBg = `linear-gradient(
-              ${degrees}deg,
-              hsl(${hue1} ${s}% ${l}% / ${o}%) 0%,
-              hsl(${hue2} ${s}% ${l}% / ${o}%) 100%
-            )`.replace(/\s+/g, ' ');
-          }
+          rootElm.style.setProperty('--cover-bg', mdCoverBg);
         }
 
-        rootElm.style.setProperty('--cover-bg', mdCoverBg);
-      }
+        this.callHook('afterEach', html, hookData => {
+          dom.setHTML('.cover-main', hookData);
 
-      dom.setHTML('.cover-main', html);
+          // Button styles
+          dom
+            .findAll('.cover-main > p:last-of-type > a:not([class])')
+            .forEach(elm => {
+              const buttonType = elm.matches(':first-child')
+                ? 'primary'
+                : 'secondary';
 
-      // Button styles
-      dom
-        .findAll('.cover-main > p:last-of-type > a:not([class])')
-        .forEach(elm => {
-          const buttonType = elm.matches(':first-child')
-            ? 'primary'
-            : 'secondary';
-
-          elm.classList.add('button', buttonType);
+              elm.classList.add('button', buttonType);
+            });
         });
+      });
     }
 
     _updateRender() {

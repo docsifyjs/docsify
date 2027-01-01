@@ -120,7 +120,7 @@ hook.mounted(() => {
 
 ### beforeEach()
 
-Invoked on each page load before new markdown is transformed to HTML.
+Invoked on each page load before markdown is transformed to HTML. Runs for the page content and for the markdown files rendered into the sidebar (`_sidebar.md`), navbar (`_navbar.md`) and coverpage (`_coverpage.md`). The auto-generated sidebar built from the page headings has no markdown source and does not invoke this hook.
 
 ```js
 hook.beforeEach(markdown => {
@@ -145,7 +145,7 @@ hook.beforeEach((markdown, next) => {
 
 ### afterEach()
 
-Invoked on each page load after new markdown has been transformed to HTML.
+Invoked on each page load after markdown has been transformed to HTML. Runs for the page content and for the markdown files rendered into the sidebar (`_sidebar.md`), navbar (`_navbar.md`) and coverpage (`_coverpage.md`). The auto-generated sidebar built from the page headings has no markdown source and does not invoke this hook.
 
 ```js
 hook.afterEach(html => {

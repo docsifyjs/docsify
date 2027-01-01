@@ -94,8 +94,7 @@ export function Fetch(Base) {
          * @param {any} result
          */
         const renderSidebar = result => {
-          this._renderSidebar(result);
-          cb();
+          this._renderSidebar(result, cb);
         };
 
         if (!loadSidebar) {
