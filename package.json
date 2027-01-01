@@ -87,7 +87,7 @@
     "postcss-nesting": "^14.0.0",
     "prettier": "^3.2.5",
     "rimraf": "^6.1.0",
-    "rollup": "^4.17.2",
+    "rollup": "^5.2.1",
     "rollup-plugin-import-css": "^4.0.1",
     "standard-version": "^9.5.0",
     "typescript": "^5.9.3",
