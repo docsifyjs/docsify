@@ -104,6 +104,33 @@ Text</p></div>"
       );
     });
 
+    test('as loose task list', async function () {
+      const output = window.marked(stripIndent`
+        - [x] Task 1
+
+        - [ ] Task 2
+      `);
+
+      expect(output).toMatchInlineSnapshot(
+        '"<ul class="task-list"><li class="task-list-item"><label><p><input checked="" disabled="" type="checkbox"> Task 1</p></label></li><li class="task-list-item"><label><p><input disabled="" type="checkbox"> Task 2</p></label></li></ul>"',
+      );
+    });
+
+    test('as task list with a second paragraph in a task', async function () {
+      const tokens = window.marked.lexer(stripIndent`
+        - [x] Task 1
+        - [ ] Task 2
+
+          Details
+      `);
+      const expected =
+        '<ul class="task-list"><li class="task-list-item"><label><p><input checked="" disabled="" type="checkbox"> Task 1</p></label></li><li class="task-list-item"><label><p><input disabled="" type="checkbox"> Task 2</p><p>Details</p></label></li></ul>';
+
+      expect(window.marked.parser(tokens)).toBe(expected);
+      // The tokens of a page are cached and rendered again on the next visit
+      expect(window.marked.parser(tokens)).toBe(expected);
+    });
+
     test('normal unordered', async function () {
       const output = window.marked(stripIndent`
         - [linktext](link)

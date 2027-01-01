@@ -1,32 +1,24 @@
 export const taskListItemCompiler = ({ renderer }) =>
   (renderer.listitem = function (item) {
-    let text = '';
-    if (item.task) {
-      const checkbox = this.checkbox?.({ checked: !!item.checked });
-      if (item.loose) {
-        if (item.tokens.length > 0 && item.tokens[0].type === 'paragraph') {
-          item.tokens[0].text = checkbox + ' ' + item.tokens[0].text;
-          if (
-            item.tokens[0].tokens &&
-            item.tokens[0].tokens.length > 0 &&
-            item.tokens[0].tokens[0].type === 'text'
-          ) {
-            item.tokens[0].tokens[0].text =
-              checkbox + ' ' + item.tokens[0].tokens[0].text;
-          }
-        } else {
-          item.tokens.unshift({
-            type: 'text',
-            raw: checkbox + ' ',
-            text: checkbox + ' ',
-          });
-        }
+    let tokens = item.tokens;
+
+    if (item.task && item.loose) {
+      const [checkbox, paragraph, ...rest] = tokens;
+
+      // The lexer leaves the checkbox in front of the paragraph when the item
+      // only becomes loose later on, e.g. by its own second paragraph. Copy
+      // the tokens, as they may be reused from the Prerender cache.
+      if (checkbox.type === 'checkbox' && paragraph?.type === 'paragraph') {
+        tokens = [
+          { ...paragraph, tokens: [checkbox, ...paragraph.tokens] },
+          ...rest,
+        ];
       }
     }
 
-    text += this.parser?.parse(item.tokens, !!item.loose);
+    const text = this.parser?.parse(tokens);
 
-    const isTaskItem = /^(<input.*type="checkbox"[^>]*>)/.test(text);
+    const isTaskItem = /^(?:<p>)?<input.*type="checkbox"[^>]*>/.test(text);
     const html = isTaskItem
       ? /* html */ `<li class="task-list-item"><label>${text}</label></li>`
       : /* html */ `<li>${text}</li>`;
