@@ -39,6 +39,36 @@ describe('Emoji', function () {
     expect(mainElm.innerHTML).toMatchSnapshot();
   });
 
+  test('Renders native emoji made of several code points (nativeEmoji:true)', async () => {
+    await docsifyInit({
+      config: {
+        nativeEmoji: true,
+      },
+      markdown: {
+        homepage:
+          ':us: :aland_islands: :england: :one: :hash: :family_man_woman_boy:',
+      },
+      // _logHTML: true,
+    });
+
+    const emoji = Array.from(
+      document.querySelectorAll('#main .emoji'),
+      elm => elm.textContent,
+    );
+
+    expect(emoji).toEqual([
+      // Flags: no joiner
+      '\u{1F1FA}\u{1F1F8}',
+      '\u{1F1E6}\u{1F1FD}',
+      '\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}',
+      // Keycaps: emoji variation selector
+      '1\u{FE0F}\u{20E3}',
+      '#\u{FE0F}\u{20E3}',
+      // Everything else: zero width joiner
+      '\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F466}\u{FE0E}',
+    ]);
+  });
+
   test('Renders GitHub emoji images (nativeEmoji:false)', async () => {
     await docsifyInit({
       config: {

@@ -44,6 +44,38 @@ test.describe('Plugins', () => {
       });
   });
 
+  test('gitalk renders an instance declared with const on every page', async ({
+    page,
+  }) => {
+    await docsifyInit({
+      markdown: {
+        homepage: `
+          # Home
+
+          [Guide](guide)
+        `,
+      },
+      routes: {
+        '/guide.md': '# Guide',
+        // Declared as in docs/plugins.md, so it is not a window property
+        '/gitalk-setup.js': `
+          const gitalk = {
+            render(id) {
+              document.getElementById(id).textContent = 'Comments ' + location.hash;
+            },
+          };
+        `,
+      },
+      scriptURLs: ['/dist/plugins/gitalk.js', '/gitalk-setup.js'],
+    });
+
+    const comments = page.locator('#gitalk-container');
+    await expect(comments).toHaveText('Comments #/');
+
+    await page.locator('#main a[href="#/guide"]').click();
+    await expect(comments).toHaveText('Comments #/guide');
+  });
+
   test('Hook order', async ({ page }) => {
     const consoleMsgs = [];
     const expectedMsgs = [

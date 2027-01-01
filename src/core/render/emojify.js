@@ -7,15 +7,29 @@ function replaceEmojiShorthand(m, $1, useNativeEmoji) {
 
   if (emojiMatch) {
     if (useNativeEmoji && /unicode/.test(emojiMatch)) {
-      const emojiUnicode = emojiMatch
+      const codePoints = emojiMatch
         .replace('unicode/', '')
-        .replace(/\.png.*/, '')
+        .replace(/\.png.*/, '');
+      // Separate multi-character emoji with zero width joiner sequence (ZWJ)
+      // Hat tip: https://about.gitlab.com/blog/2018/05/30/journey-in-native-unicode-emoji/#emoji-made-up-of-multiple-characters
+      let separator = '&zwj;';
+      let suffix = '&#xFE0E;';
+
+      if (/^1f1[ef]|-e007f$/.test(codePoints)) {
+        // Flags are pairs of regional indicators or tag sequences. A ZWJ
+        // splits them into separate characters.
+        separator = suffix = '';
+      } else if (/-20e3$/.test(codePoints)) {
+        // Keycaps need the emoji variation selector instead of a ZWJ
+        separator = '&#xFE0F;';
+        suffix = '';
+      }
+
+      const emojiUnicode = codePoints
         .split('-')
         .map(u => `&#x${u};`)
-        // Separate multi-character emoji with zero width joiner sequence (ZWJ)
-        // Hat tip: https://about.gitlab.com/blog/2018/05/30/journey-in-native-unicode-emoji/#emoji-made-up-of-multiple-characters
-        .join('&zwj;')
-        .concat('&#xFE0E;');
+        .join(separator)
+        .concat(suffix);
       result = /* html */ `<span class="emoji">${emojiUnicode}</span>`;
     } else {
       result = /* html */ `<img src="${emojiData.baseURL}${emojiMatch}.png" alt="${$1}" class="emoji" loading="lazy">`;
