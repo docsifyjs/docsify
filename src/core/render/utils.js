@@ -79,7 +79,7 @@ export function getAndRemoveHeadingId(str = '') {
  * @return {string}   The string after delete the <a> element.
  */
 export function removeAtag(str = '') {
-  return str.replace(/(<\/?a.*?>)/gi, '');
+  return str.replace(/<a(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>|<\/a\s*>/gi, '');
 }
 
 /**

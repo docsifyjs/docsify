@@ -17,6 +17,32 @@ describe('core/render/utils', () => {
 
       expect(result).toBe('content');
     });
+
+    test('removeAtag preserves non-anchor tags starting with a', () => {
+      expect(
+        removeAtag(
+          '<abbr title="Application Programming Interface">API</abbr>',
+        ),
+      ).toBe('<abbr title="Application Programming Interface">API</abbr>');
+
+      expect(
+        removeAtag(
+          '<a href="https://example.com"><abbr title="Application Programming Interface">API</abbr></a>',
+        ),
+      ).toBe('<abbr title="Application Programming Interface">API</abbr>');
+
+      expect(removeAtag('<article><span>Section</span></article>')).toBe(
+        '<article><span>Section</span></article>',
+      );
+    });
+
+    test('removeAtag removes bare, uppercase, and attributed anchor tags', () => {
+      expect(removeAtag('<a>bare</a>')).toBe('bare');
+      expect(
+        removeAtag('<A HREF="https://example.com" title="a > b">link</A >'),
+      ).toBe('link');
+      expect(removeAtag('<a/>empty')).toBe('empty');
+    });
   });
 
   // getAndRemoveDocsifyIgnoreConfig()
