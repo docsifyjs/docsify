@@ -7,13 +7,19 @@
     "docsify": "file:../../"
   },
   "devDependencies": {
-    "five-server": "^0.5.0",
-    "typescript": "^7.0.2"
+    "five-server": "^0.6.3",
+    "typescript": "^7.1.2"
   },
   "overrides": {
-    "body-parser": "^2.3.0",
+    "body-parser": "^2.4.0",
+    "five-server": {
+      "html-validate@10": {
+        "glob": "^15.0.20"
+      },
+      "node-html-parser": "^9.1.0"
+    },
     "path-to-regexp": "^8.4.2",
-    "qs": "^6.15.3",
-    "ws": "^8.21.1"
+    "qs": "^6.17.2",
+    "ws": "^8.23.4"
   }
 }
